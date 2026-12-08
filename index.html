@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Allure</title>
+  <meta name="theme-color" content="#0d0e11">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Allure">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<main>
+
+  <!-- Connexion / inscription -->
+  <section id="auth" hidden>
+    <h1 class="logo">Allure</h1>
+    <p class="sous-titre" id="auth-titre">Content de te revoir.</p>
+    <form id="form-auth">
+      <input type="email" id="email" placeholder="E-mail" required autocomplete="email">
+      <input type="password" id="mdp" placeholder="Mot de passe" required minlength="6" autocomplete="current-password">
+      <input type="password" id="mdp2" placeholder="Confirme le mot de passe" minlength="6" autocomplete="new-password" hidden>
+      <button type="submit" class="btn" id="auth-valider">Se connecter</button>
+    </form>
+    <p id="auth-msg" class="msg"></p>
+    <button id="auth-bascule" class="lien">Pas encore de compte ? Créer un compte</button>
+  </section>
+
+  <!-- Onboarding -->
+  <section id="onboarding" hidden>
+    <div class="etape" data-etape="profil">
+      <h2>Bienvenue !</h2>
+      <label>Ton prénom <input type="text" id="prenom" maxlength="30"></label>
+      <label>Ton âge <input type="number" id="age" min="10" max="100"></label>
+      <p class="aide">L'âge sert à calculer ta fréquence cardiaque max pour la course.</p>
+    </div>
+
+    <div class="etape" data-etape="niveau">
+      <h2>Ton niveau</h2>
+      <button class="carte" data-niveau="debutant">
+        <strong>Débutant</strong>
+        <span>Peu ou pas de sport depuis des mois, essoufflé·e après 2 étages, 10 squats c'est déjà dur.</span>
+      </button>
+      <button class="carte" data-niveau="un_peu_sportif">
+        <strong>Un peu sportif</strong>
+        <span>Tu marches souvent ou fais du sport 1 fois par semaine, tu tiens 20 squats et quelques pompes sur les genoux.</span>
+      </button>
+      <button class="carte" data-niveau="regulier">
+        <strong>Régulier</strong>
+        <span>2 à 3 séances par semaine, au moins 10 pompes classiques, 20 min de course sans t'arrêter.</span>
+      </button>
+      <button class="carte" data-niveau="inconnu">
+        <strong>Je ne connais pas mon niveau</strong>
+        <span>On fait un mini-test de 3 exercices.</span>
+      </button>
+    </div>
+
+    <div class="etape" data-etape="test">
+      <h2>Mini-test</h2>
+      <div class="test">
+        <strong>1. Squats en 1 minute</strong>
+        <button type="button" class="btn secondaire" id="btn-chrono-squats">Lancer 1 min</button>
+        <input type="number" id="t-squats" min="0" placeholder="Nombre de squats">
+      </div>
+      <div class="test">
+        <strong>2. Pompes d'affilée</strong>
+        <span class="aide">Sur les genoux si besoin, jusqu'à ne plus pouvoir.</span>
+        <input type="number" id="t-pompes" min="0" placeholder="Nombre de pompes">
+      </div>
+      <div class="test">
+        <strong>3. Gainage (planche)</strong>
+        <button type="button" class="btn secondaire" id="btn-chrono-gainage">Démarrer le chrono</button>
+        <input type="number" id="t-gainage" min="0" placeholder="Secondes tenues">
+      </div>
+    </div>
+
+    <div class="etape" data-etape="objectifs">
+      <h2>Tes objectifs de la semaine</h2>
+      <p class="aide">3 maximum. <span id="compteur-obj">0/3</span></p>
+      <div id="liste-obj" class="chips"></div>
+    </div>
+
+    <div class="etape" data-etape="dispo">
+      <h2>Ta disponibilité cette semaine</h2>
+      <label>Séances : <strong id="nb-val">3</strong>
+        <input type="range" id="nb" min="1" max="7" value="3">
+      </label>
+      <p>Durée par séance</p>
+      <div class="chips durees" id="durees">
+        <button class="chip" data-duree="15">15 min</button>
+        <button class="chip actif" data-duree="30">30 min</button>
+        <button class="chip" data-duree="45">45 min</button>
+        <button class="chip" data-duree="60">60 min</button>
+      </div>
+      <div id="indicateur" class="indicateur"></div>
+    </div>
+
+    <p id="onb-msg" class="msg"></p>
+    <div class="nav">
+      <button id="btn-retour" class="btn secondaire">Retour</button>
+      <button id="btn-suivant" class="btn">Suivant</button>
+    </div>
+  </section>
+
+  <!-- Accueil -->
+  <section id="accueil" hidden>
+    <header class="entete">
+      <h1 id="salut"></h1>
+      <span id="serie" class="serie"></span>
+    </header>
+
+    <div class="bloc">
+      <h3>Cette semaine · <span id="compteur-seances"></span></h3>
+      <ul id="obj-semaine"></ul>
+      <p id="obj-conseil" class="aide"></p>
+    </div>
+
+    <div class="bloc citation">
+      <p id="citation"></p>
+      <p id="conseil-jour" class="aide"></p>
+    </div>
+
+    <nav class="boutons">
+      <button class="btn grand" id="btn-demarrer">Démarrer</button>
+      <button class="btn secondaire" data-page="semaine">Ma semaine</button>
+      <button class="btn secondaire" data-page="progression">Progression</button>
+      <button class="btn secondaire" data-page="rappels">Rappels</button>
+      <button class="btn secondaire" data-page="parametres">Paramètres</button>
+    </nav>
+
+    <button id="btn-deco" class="lien">Se déconnecter</button>
+  </section>
+
+  <!-- Démarrer : type, durée, matériel -->
+  <section id="demarrer" hidden>
+    <header class="entete">
+      <button class="retour" id="dem-retour" aria-label="Retour">←</button>
+      <h2>Nouvelle séance</h2>
+      <span class="vide"></span>
+    </header>
+
+    <h3>Type</h3>
+    <div id="dem-types" class="grille-types"></div>
+
+    <h3>Durée</h3>
+    <div id="dem-durees" class="chips durees"></div>
+
+    <div id="dem-bloc-mat">
+      <h3>Ton matériel</h3>
+      <div id="dem-mat" class="tuiles"></div>
+      <div id="dem-catalogue-bloc" hidden>
+        <p class="aide">Touche le matériel à ajouter</p>
+        <div id="dem-catalogue" class="tuiles"></div>
+      </div>
+      <div id="dem-poids" class="ligne" hidden>
+        <input type="number" id="dem-poids-val" step="0.5" min="0.5" inputmode="decimal">
+        <button id="dem-poids-ok" class="btn">Ajouter</button>
+      </div>
+    </div>
+
+    <button id="dem-go" class="btn grand bas">Voir ma séance</button>
+  </section>
+
+  <!-- Aperçu -->
+  <section id="apercu" hidden>
+    <header class="entete">
+      <button class="retour" id="ap-retour" aria-label="Retour">←</button>
+      <h2 id="ap-titre"></h2>
+      <span class="vide"></span>
+    </header>
+    <p id="ap-infos" class="aide"></p>
+    <div id="ap-conseils" class="bloc conseils"></div>
+    <ul id="ap-liste" class="liste-exos"></ul>
+    <div class="nav">
+      <button id="ap-changer" class="btn secondaire">Autres exercices</button>
+      <button id="ap-go" class="btn">C'est parti</button>
+    </div>
+  </section>
+
+  <!-- Séance guidée -->
+  <section id="seance" hidden>
+    <div class="se-haut">
+      <button class="retour" id="se-quitter" aria-label="Arrêter">✕</button>
+      <div class="barre"><div id="se-barre"></div></div>
+    </div>
+    <p id="se-phase" class="phase"></p>
+    <div class="se-centre">
+      <h2 id="se-nom"></h2>
+      <div id="se-valeur" class="valeur"></div>
+      <p id="se-unite" class="aide"></p>
+      <p id="se-conseil" class="conseil"></p>
+    </div>
+    <p id="se-suivant" class="aide centre"></p>
+    <button id="se-action" class="btn grand"></button>
+    <div class="nav">
+      <button id="se-passer" class="btn secondaire"></button>
+      <button id="se-trop-dur" class="btn secondaire">Trop dur</button>
+    </div>
+  </section>
+
+  <!-- Fin de séance -->
+  <section id="fin" hidden>
+    <div class="se-centre">
+      <h1 class="bravo">Bravo !</h1>
+      <p id="fin-resume" class="aide"></p>
+    </div>
+    <div id="fin-ressenti">
+      <h3>Comment c'était ?</h3>
+      <div class="ressentis">
+        <button class="carte" data-ressenti="facile"><strong>Trop facile</strong><span>On augmente la prochaine fois</span></button>
+        <button class="carte" data-ressenti="correct"><strong>Correct</strong><span>On progresse doucement</span></button>
+        <button class="carte" data-ressenti="dur"><strong>Trop dur</strong><span>On allège la prochaine fois</span></button>
+      </div>
+    </div>
+    <p id="fin-msg" class="aide centre"></p>
+    <button id="fin-accueil" class="btn grand" hidden>Retour à l'accueil</button>
+  </section>
+
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

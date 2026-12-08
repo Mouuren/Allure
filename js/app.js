@@ -1,0 +1,67 @@
+import { sb } from './supabase.js';
+import { montrer, $ } from './ui.js';
+import { etat, charger } from './etat.js';
+import { lancerOnboarding } from './onboarding.js';
+import { afficherAccueil } from './accueil.js';
+
+async function demarrer() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return montrer('auth');
+
+  await charger(session.user.id);
+  if (!etat.profil) return lancerOnboarding(etat.uid, null, demarrer);
+  // Nouvelle semaine → on redemande objectifs et disponibilité
+  if (!etat.semaine) return lancerOnboarding(etat.uid, etat.profil, demarrer);
+  afficherAccueil();
+}
+
+// --- Connexion / inscription ---
+let inscription = false;
+
+function basculer(versInscription) {
+  inscription = versInscription;
+  $('auth-titre').textContent = inscription ? 'Crée ton compte pour commencer.' : 'Content de te revoir.';
+  $('auth-valider').textContent = inscription ? 'Créer mon compte' : 'Se connecter';
+  $('auth-bascule').textContent = inscription ? 'Déjà un compte ? Se connecter' : 'Pas encore de compte ? Créer un compte';
+  $('mdp').autocomplete = inscription ? 'new-password' : 'current-password';
+  $('mdp').placeholder = inscription ? 'Mot de passe (6 caractères min.)' : 'Mot de passe';
+  $('mdp2').hidden = !inscription;
+  $('mdp2').required = inscription;
+  $('auth-msg').textContent = '';
+}
+
+$('auth-bascule').onclick = () => basculer(!inscription);
+
+$('form-auth').onsubmit = async e => {
+  e.preventDefault();
+  const email = $('email').value.trim(), password = $('mdp').value;
+  $('auth-msg').textContent = '';
+
+  if (!inscription) {
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) $('auth-msg').textContent = error.message.includes('confirmed')
+      ? "Confirme d'abord ton e-mail (regarde tes mails)."
+      : 'E-mail ou mot de passe incorrect.';
+    else demarrer();
+    return;
+  }
+
+  if (password !== $('mdp2').value) { $('auth-msg').textContent = 'Les mots de passe ne correspondent pas.'; return; }
+  const { data, error } = await sb.auth.signUp({
+    email, password,
+    options: { emailRedirectTo: location.origin + location.pathname },  // le lien du mail ramène ici
+  });
+  if (error) $('auth-msg').textContent = error.message;
+  else if (!data.session) { basculer(false); $('auth-msg').textContent = 'Compte créé ! Clique sur le lien reçu par mail, puis connecte-toi.'; }
+  else demarrer();
+};
+
+$('btn-deco').onclick = async () => { await sb.auth.signOut(); montrer('auth'); };
+
+// Retour depuis le lien de confirmation du mail : Supabase ouvre la session tout seul
+sb.auth.onAuthStateChange(evt => { if (evt === 'SIGNED_IN' && !$('auth').hidden) demarrer(); });
+
+// --- PWA ---
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js');
+
+demarrer();
