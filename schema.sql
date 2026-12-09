@@ -136,3 +136,11 @@ end $$;
 alter table profils enable row level security;
 drop policy if exists "own" on profils;
 create policy "own" on profils for all using (auth.uid() = id) with check (auth.uid() = id);
+
+-- ===== Droits d'accès pour les utilisateurs connectés =====
+-- (la RLS ci-dessus limite ensuite chacun à ses propres lignes)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant usage, select on sequences to authenticated;

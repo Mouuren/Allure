@@ -1,6 +1,6 @@
 // Colle ici l'URL de ton projet et ta clé publishable (Project Settings → API Keys / Data API)
-const SUPABASE_URL = 'https://ioqsilclgezhabnxehkv.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_FhOxLNq9Xd1PnvTRbB3qGA_RXOK39Ip';
+const SUPABASE_URL = 'https://TON-PROJET.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_...';
 
 export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 

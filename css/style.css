@@ -291,3 +291,114 @@ h3 { margin-bottom: 0; }
 #fin-ressenti { display: flex; flex-direction: column; gap: 12px; }
 #fin-ressenti[hidden] { display: none; }
 .ressentis { display: flex; flex-direction: column; gap: 10px; }
+
+/* =====================================================================
+   GRAND ÉCRAN (PC) : le téléphone reste inchangé, tout ce qui suit
+   ne s'applique qu'à partir de 900 px de large
+   ===================================================================== */
+@media (min-width: 900px) {
+  html { font-size: 17px; }
+
+  main {
+    max-width: 1140px;
+    padding: 40px 40px 40px;
+  }
+  section { gap: 20px; }
+
+  /* ----- Écrans « carte » centrés : connexion, onboarding ----- */
+  #auth, #onboarding {
+    flex: 0 0 auto;
+    margin: auto;
+    width: 100%;
+    background: var(--carte);
+    border: 1px solid var(--bord);
+    border-radius: 32px;
+    padding: 44px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .35);
+  }
+  #auth { max-width: 460px; }
+  #onboarding { max-width: 760px; }
+  .logo { font-size: 2.6rem; }
+
+  #onboarding input[type=text], #onboarding input[type=number],
+  #auth input { background: var(--carte-2); }
+  #onboarding .carte, #onboarding .chip, #onboarding .test, #onboarding .indicateur { background: var(--carte-2); }
+  #onboarding .carte.actif { background: var(--accent-doux); }
+  #onboarding .chip.actif { background: var(--accent); }
+
+  .nav { margin-top: 20px; padding-top: 0; }
+  .nav .btn { flex: 0 1 220px; }
+  #btn-retour { margin-right: auto; }
+  #onboarding .nav { justify-content: space-between; }
+
+  .etape[data-etape="niveau"] { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .etape[data-etape="niveau"] h2 { grid-column: 1 / -1; }
+  .etape[data-etape="test"] { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .etape[data-etape="test"] h2 { grid-column: 1 / -1; }
+  .etape[data-etape="profil"] { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+  .etape[data-etape="profil"] h2, .etape[data-etape="profil"] .aide { grid-column: 1 / -1; }
+
+  /* ----- Accueil : deux colonnes ----- */
+  #accueil {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-rows: auto auto auto 1fr auto;
+    gap: 22px 32px;
+  }
+  #accueil > .entete { grid-column: 1 / -1; grid-row: 1; }
+  #accueil > .bloc:not(.citation) { grid-column: 1; grid-row: 2; }
+  #accueil > .citation { grid-column: 1; grid-row: 3; }
+  #accueil > .boutons {
+    grid-column: 2;
+    grid-row: 2 / 5;
+    min-height: 460px;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1.5fr 1fr 1fr;
+    gap: 16px;
+  }
+  #accueil > #btn-deco { grid-column: 1 / -1; grid-row: 5; justify-self: center; }
+  .boutons .secondaire { font-size: 1.1rem; transition: background .15s, transform .12s; }
+  .boutons .secondaire:hover { background: #272b34; }
+  .btn.grand { font-size: 1.5rem; }
+  .btn:hover { filter: brightness(1.06); }
+  .citation p:first-child { font-size: 1.3rem; }
+
+  /* ----- Démarrer : types et durée à gauche, matériel à droite ----- */
+  #demarrer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /* en-tête, titre type, types, titre durée, durées, ligne souple (absorbe l'excès), bouton */
+    grid-template-rows: auto min-content min-content min-content min-content 1fr auto;
+    gap: 16px 40px;
+    align-content: start;
+  }
+  #demarrer > .entete { grid-column: 1 / -1; grid-row: 1; }
+  #demarrer > h3, #demarrer > #dem-types, #demarrer > #dem-durees { grid-column: 1; }
+  #demarrer > #dem-bloc-mat { grid-column: 2; grid-row: 2 / 7; align-self: start; }
+  #demarrer > #dem-go { grid-column: 1 / -1; grid-row: 7; justify-self: center; width: 100%; max-width: 460px; margin-top: 24px; }
+  .carte.type { min-height: 110px; }
+  .tuiles { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+
+  /* ----- Aperçu, séance, fin : colonne centrée ----- */
+  #apercu, #seance, #fin {
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  #apercu .nav, #fin .nav, #seance .nav { margin-top: 12px; }
+  #apercu .nav .btn, #seance .nav .btn { flex: 1; }
+  .valeur { font-size: 8rem; }
+  .se-centre h2 { font-size: 2rem; }
+  .conseil { font-size: 1.1rem; max-width: 460px; }
+  .bravo { font-size: 3.4rem; }
+  .ressentis { flex-direction: row; }
+  .ressentis .carte { flex: 1; }
+  #fin-accueil { max-width: 460px; width: 100%; align-self: center; }
+}
+
+/* Un écran ou une étape cachés le restent, quel que soit leur affichage (grille, flex…) */
+main > section[hidden], .etape[hidden], [hidden] { display: none !important; }
+@media (min-width: 900px) {
+  .etape[data-etape="test"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .etape[data-etape="niveau"], .etape[data-etape="profil"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

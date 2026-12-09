@@ -1,4 +1,4 @@
-const CACHE = 'allure-v4';
+const CACHE = 'allure-v6';
 const FICHIERS = [
   './', 'index.html', 'manifest.json', 'css/style.css',
   'js/app.js', 'js/ui.js', 'js/supabase.js', 'js/objectifs.js', 'js/onboarding.js', 'js/accueil.js', 'js/etat.js', 'js/exercices.js',
