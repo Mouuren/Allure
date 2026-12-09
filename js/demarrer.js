@@ -65,7 +65,9 @@ function rendre() {
 }
 
 async function ajouterMateriel(type, poids) {
-  const { data, error } = await sb.from('materiel').insert({ user_id: etat.uid, type, poids_kg: poids }).select().single();
+  const { data, error } = etat.demo
+    ? { data: { id: Date.now(), type, poids_kg: poids } }
+    : await sb.from('materiel').insert({ user_id: etat.uid, type, poids_kg: poids }).select().single();
   if (error) return alert('Erreur : ' + error.message);
   etat.materiel.push(data);
   if (CATALOGUE[type].poids) etat.materiel.filter(m => m.type === type).forEach(m => choix.materiel.delete(m.id));
@@ -80,8 +82,8 @@ async function ajouterMateriel(type, poids) {
 async function groupesRecents() {
   const ids = etat.seances.filter(s => s.type === 'renfo' && Date.now() - new Date(s.fait_le) < 30 * 3600000).map(s => s.id);
   if (!ids.length) return new Set();
-  const { data } = await sb.from('seance_exercices').select('exercice').in('seance_id', ids).eq('passe', false);
-  return new Set((data ?? []).map(r => FAMILLES[r.exercice.split('.')[0]]?.groupe).filter(Boolean));
+  const data = etat.exos.filter(r => ids.includes(r.seance_id) && !r.passe);
+  return new Set(data.map(r => FAMILLES[r.exercice.split('.')[0]]?.groupe).filter(Boolean));
 }
 
 // --- Événements ---

@@ -3,8 +3,13 @@ import { montrer, $ } from './ui.js';
 import { etat, charger } from './etat.js';
 import { lancerOnboarding } from './onboarding.js';
 import { afficherAccueil } from './accueil.js';
+import './menu.js';
+import { chargerDemo } from './demo.js';
+
+const DEMO = new URLSearchParams(location.search).has('demo');
 
 async function demarrer() {
+  if (DEMO) { chargerDemo(); $('bandeau-demo').hidden = false; return afficherAccueil(); }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return montrer('auth');
 
@@ -56,10 +61,11 @@ $('form-auth').onsubmit = async e => {
   else demarrer();
 };
 
-$('btn-deco').onclick = async () => { await sb.auth.signOut(); montrer('auth'); };
+$('btn-deco').onclick = async () => {
+  if (DEMO) return (location.search = ''); await sb.auth.signOut(); montrer('auth'); };
 
 // Retour depuis le lien de confirmation du mail : Supabase ouvre la session tout seul
-sb.auth.onAuthStateChange(evt => { if (evt === 'SIGNED_IN' && !$('auth').hidden) demarrer(); });
+if (!DEMO) sb.auth.onAuthStateChange(evt => { if (evt === 'SIGNED_IN' && !$('auth').hidden) demarrer(); });
 
 // --- PWA ---
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js');

@@ -1,6 +1,7 @@
 import { sb } from './supabase.js';
 import { montrer, $ } from './ui.js';
-import { etat, charger } from './etat.js';
+import { etat, charger, bloque } from './etat.js';
+import { htmlImage } from './images.js';
 import { FAMILLES } from './exercices.js';
 import { genererSeance, choisirVariante } from './generateur.js';
 import { progresser, progresserCardio } from './progression.js';
@@ -10,7 +11,7 @@ const PHASES = { echauffement: 'Échauffement', repos: 'Repos', retour: 'Retour 
 
 let params, s;                       // paramètres et séance générée
 let i, fin, pauseReste, minuteur, debut, dernierBip, wakeLock, audio;
-let faits, passes, tropDur;
+let faits, passes, tropDur, minutesFaites = 1;
 
 export function preparerSeance(p) {
   params = p;
@@ -26,7 +27,7 @@ function afficherApercu() {
   $('ap-titre').textContent = `${s.type === 'cardio' ? 'Cardio' : 'Renfo'} · ${s.duree} min`;
   $('ap-infos').textContent = `${s.tours} tour${s.tours > 1 ? 's' : ''} · échauffement ${s.tEchauf / 60} min · retour au calme ${s.tRetour / 60} min`;
   $('ap-liste').innerHTML = s.exos.map(e => `
-    <li><div><strong>${e.nom}</strong><span>${e.muscles}${e.poids ? ` · ${e.poids} kg` : ''}</span></div><b>${detail(e)}</b></li>`).join('');
+    <li>${htmlImage(e, 'mini')}<div><strong>${e.nom}</strong><span>${e.muscles}${e.poids ? ` · ${e.poids} kg` : ''}</span></div><b>${detail(e)}</b></li>`).join('');
   $('ap-conseils').innerHTML = s.astuces.map(a => `<p>💡 ${a}</p>`).join('');
   $('ap-conseils').hidden = !s.astuces.length;
   montrer('apercu');
@@ -76,6 +77,7 @@ function etape() {
   $('seance').dataset.phase = e.phase;
   $('se-barre').style.width = `${(i / s.etapes.length) * 100}%`;
   $('se-phase').textContent = e.phase === 'travail' ? `Tour ${e.tour}/${s.tours}` : PHASES[e.phase];
+  $('se-img').innerHTML = htmlImage(e.phase === 'repos' ? suivante ?? {} : e);
   $('se-nom').textContent = e.nom;
   $('se-conseil').textContent = e.phase === 'travail' && s.conseils ? e.conseil ?? '' : '';
   $('se-suivant').textContent = suivante ? `Ensuite : ${suivante.nom}` : 'Dernière étape !';
@@ -157,7 +159,7 @@ $('se-quitter').onclick = () => {
 
 function terminer() {
   arreter();
-  const minutes = Math.max(1, Math.round((Date.now() - debut) / 60000));
+  const minutes = minutesFaites = Math.max(1, Math.round((Date.now() - debut) / 60000));
   const nb = Object.values(faits).reduce((a, b) => a + b, 0);
   $('fin-resume').textContent = `${minutes} min · ${nb} exercice${nb > 1 ? 's' : ''} réalisé${nb > 1 ? 's' : ''}`;
   $('fin-ressenti').hidden = false;
@@ -168,11 +170,12 @@ function terminer() {
 }
 
 async function enregistrer(ressenti) {
+  if (bloque()) return;
   document.querySelectorAll('[data-ressenti]').forEach(b => b.disabled = true);
   const uid = etat.uid;
 
   const { data: seance, error } = await sb.from('seances')
-    .insert({ user_id: uid, type: s.type, duree_prevue_min: s.duree, ressenti, materiel_utilise: params.materiel })
+    .insert({ user_id: uid, type: s.type, duree_prevue_min: s.duree, duree_reelle_min: minutesFaites, ressenti, materiel_utilise: params.materiel })
     .select('id').single();
   if (error) return erreur(error);
 

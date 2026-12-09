@@ -18,6 +18,17 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
+<aside id="menu" aria-label="Navigation">
+  <div class="menu-logo"><img src="icons/favicon-32.png" alt="" width="28" height="28"><span>Allure</span></div>
+  <nav>
+    <button data-nav="tableau"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Tableau de bord</button>
+    <button data-nav="entrainement"><svg viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>Entraînement</button>
+    <button data-nav="historique"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historique</button>
+    <button data-nav="defis"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Défis</button>
+    <button data-nav="parametres"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Paramètres</button>
+  </nav>
+</aside>
+<p id="bandeau-demo" hidden>Mode démo : données fictives, rien n'est enregistré.</p>
 <main>
 
   <!-- Connexion / inscription -->
@@ -139,6 +150,16 @@
     <button id="btn-deco" class="lien">Se déconnecter</button>
   </section>
 
+  <!-- Tableau de bord, historique, défis, mini-test, paramètres -->
+  <section id="tableau" hidden>
+    <header class="entete"><button class="retour solo-mobile" data-aller="accueil" aria-label="Retour">←</button><h1>Tableau de bord</h1><span class="vide"></span></header>
+    <div id="tb"></div>
+  </section>
+  <section id="historique" hidden><div id="hist"></div></section>
+  <section id="defis" hidden><div id="df"></div></section>
+  <section id="minitest" hidden><div id="mt"></div></section>
+  <section id="parametres" hidden><div id="pa"></div></section>
+
   <!-- Démarrer : type, durée, matériel -->
   <section id="demarrer" hidden>
     <header class="entete">
@@ -193,6 +214,7 @@
     </div>
     <p id="se-phase" class="phase"></p>
     <div class="se-centre">
+      <div id="se-img" class="se-img"></div>
       <h2 id="se-nom"></h2>
       <div id="se-valeur" class="valeur"></div>
       <p id="se-unite" class="aide"></p>

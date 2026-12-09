@@ -1,7 +1,8 @@
-const CACHE = 'allure-v6';
+const CACHE = 'allure-v7';
 const FICHIERS = [
   './', 'index.html', 'manifest.json', 'css/style.css',
   'js/app.js', 'js/ui.js', 'js/supabase.js', 'js/objectifs.js', 'js/onboarding.js', 'js/accueil.js', 'js/etat.js', 'js/exercices.js',
+  'js/stats.js', 'js/graph.js', 'js/dashboard.js', 'js/pages.js', 'js/menu.js', 'js/demo.js', 'js/images.js',
   'js/generateur.js', 'js/progression.js', 'js/materiel.js', 'js/demarrer.js', 'js/seance.js',
   'icons/icon-192.png', 'icons/icon-512.png',
 ];

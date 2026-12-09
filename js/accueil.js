@@ -1,4 +1,4 @@
-import { montrer, $ } from './ui.js';
+import { montrer, $, aller, grandEcran } from './ui.js';
 import { lundi } from './supabase.js';
 import { etat } from './etat.js';
 import { OBJECTIFS, evaluer } from './objectifs.js';
@@ -39,6 +39,7 @@ function serie(seances) {
 }
 
 export function afficherAccueil() {
+  if (grandEcran()) return aller('tableau');     // sur PC, l'accueil est le tableau de bord
   const { profil, semaine, seances } = etat;
   montrer('accueil');
 
@@ -62,4 +63,6 @@ export function afficherAccueil() {
 }
 
 $('btn-demarrer').onclick = () => ouvrirDemarrer();
-document.querySelectorAll('[data-page]').forEach(b => b.onclick = () => alert('Cette page arrive bientôt !'));
+const PAGES = { progression: 'tableau', parametres: 'parametres' };
+document.querySelectorAll('[data-page]').forEach(b => b.onclick = () =>
+  PAGES[b.dataset.page] ? aller(PAGES[b.dataset.page]) : alert('Cette page arrive bientôt !'));

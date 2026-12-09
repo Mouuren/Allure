@@ -52,3 +52,17 @@ export function imagesPour(etape) {
   }
   return { a: `${BASE}${id}-0.jpg`, b: `${BASE}${id}-1.jpg`, approx };
 }
+
+// ---------- Affichage : deux images qui alternent pour montrer le mouvement ----------
+
+export function htmlImage(etape, classe = '') {
+  const im = imagesPour(etape);
+  if (!im) return '';
+  return `<span class="ex-anim ${classe}" data-f="0"${im.approx ? ' title="Image indicative : mouvement proche"' : ''}>`
+    + `<img src="${im.a}" alt="" loading="lazy" onerror="this.parentNode.remove()">`
+    + `<img src="${im.b}" alt="" loading="lazy" onerror="this.remove()"></span>`;
+}
+
+setInterval(() => {
+  document.querySelectorAll('.ex-anim').forEach(e => { e.dataset.f = e.dataset.f === '0' ? '1' : '0'; });
+}, 900);
