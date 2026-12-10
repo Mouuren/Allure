@@ -1,9 +1,10 @@
 // Mini-bibliothèque de graphiques SVG (barres / ligne), avec info-bulle et vue en tableau.
 const W = 600, H = 220, M = { g: 42, d: 12, h: 14, b: 28 };
 
-const joli = max => {
+const joli = (max, entier) => {
+  if (entier && max <= 4) return 1;
   const e = 10 ** Math.floor(Math.log10(max / 4 || 1));
-  for (const m of [1, 2, 2.5, 5, 10]) if (max / (m * e) <= 4) return m * e;
+  for (const m of [1, 2, 2.5, 5, 10]) if (max / (m * e) <= 4) return entier ? Math.max(1, m * e) : m * e;
   return 10 * e;
 };
 const nb = v => String(Math.round(v * 10) / 10).replace('.', ',');
@@ -11,11 +12,11 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // cfg : { points:[{x, y, tip}], type:'barres'|'ligne', serie, unite, ref:[{y}], refNom, vide }
 export function dessiner(el, cfg) {
-  const { points, type = 'ligne', serie = '', unite = '', ref = null, refNom = '', vide = 'Pas encore de données.' } = cfg;
+  const { points, type = 'ligne', serie = '', unite = '', ref = null, refNom = '', vide = 'Pas encore de données.', entier = false } = cfg;
   if (!points.length) { el.innerHTML = `<p class="vide">${vide}</p>`; return; }
 
   const vals = points.map(p => p.y).concat(ref ? ref.map(r => r?.y) : []).filter(v => v != null);
-  const pas = joli(Math.max(...vals, 1));
+  const pas = joli(Math.max(...vals, 1), entier);
   const max = Math.max(pas, Math.ceil(Math.max(...vals, 1) / pas) * pas);
   const n = points.length, iw = W - M.g - M.d, ih = H - M.h - M.b;
   const band = iw / n;
@@ -49,6 +50,7 @@ export function dessiner(el, cfg) {
     svg += `<path class="s1l" d="${d}"/>`;
     points.forEach((p, i) => { svg += `<circle class="s1p" cx="${px(i)}" cy="${py(p.y)}" r="4.5"/>`; });
   }
+  svg += `<line class="cross" y1="${M.h}" y2="${M.h + ih}" x1="0" x2="0" hidden/>`;
   points.forEach((p, i) => {
     svg += `<rect class="hit" data-i="${i}" x="${px(i) - (type === 'barres' ? band : iw / Math.max(1, n - 1)) / 2}" y="0" width="${type === 'barres' ? band : Math.max(24, iw / Math.max(1, n - 1))}" height="${H}"/>`;
   });
@@ -71,10 +73,18 @@ export function dessiner(el, cfg) {
     const pct = px(i) / W * 100;
     tt.style.left = `${pct}%`;
     tt.style.transform = pct > 70 ? 'translateX(-100%)' : pct < 30 ? 'translateX(0)' : 'translateX(-50%)';
-    el.querySelectorAll('.hit').forEach(h => h.classList.toggle('actif', +h.dataset.i === i));
+    const c = el.querySelector('.cross');
+    c.setAttribute('x1', px(i)); c.setAttribute('x2', px(i)); c.removeAttribute('hidden');
   };
+  const cacher = () => { tt.hidden = true; el.querySelector('.cross')?.setAttribute('hidden', ''); };
+  el._cacher = cacher;
   el.querySelectorAll('.hit').forEach(h => {
     h.onmouseenter = h.onpointerdown = () => montrerTip(+h.dataset.i);
   });
-  el.querySelector('svg').onmouseleave = () => { tt.hidden = true; };
+  el.querySelector('svg').onmouseleave = cacher;
 }
+
+// Au toucher, l'info-bulle reste jusqu'à un appui ailleurs
+document.addEventListener('pointerdown', e => {
+  document.querySelectorAll('.gwrap').forEach(w => { if (!w.contains(e.target)) w.parentNode._cacher?.(); });
+});

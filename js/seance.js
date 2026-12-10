@@ -1,7 +1,8 @@
 import { sb } from './supabase.js';
-import { montrer, $ } from './ui.js';
+import { montrer, $, toast } from './ui.js';
 import { etat, charger, bloque } from './etat.js';
 import { htmlImage } from './images.js';
+import { genererCourse, progresserCourse, fcMax, allureTexte, allureNombre } from './course.js';
 import { FAMILLES } from './exercices.js';
 import { genererSeance, choisirVariante } from './generateur.js';
 import { progresser, progresserCardio } from './progression.js';
@@ -11,11 +12,11 @@ const PHASES = { echauffement: 'Échauffement', repos: 'Repos', retour: 'Retour 
 
 let params, s;                       // paramètres et séance générée
 let i, fin, pauseReste, minuteur, debut, dernierBip, wakeLock, audio;
-let faits, passes, tropDur, minutesFaites = 1;
+let faits, passes, tropDur, minutesFaites = 1, actifMs = 0, dernierTic = null;
 
 export function preparerSeance(p) {
   params = p;
-  s = genererSeance(p);
+  s = p.type === 'course' ? genererCourse(p) : genererSeance(p);
   afficherApercu();
 }
 
@@ -24,6 +25,16 @@ export function preparerSeance(p) {
 const detail = e => e.mode === 'reps' ? `× ${e.valeur}` : `${e.valeur} s`;
 
 function afficherApercu() {
+  if (s.type === 'course') {
+    $('ap-titre').textContent = `Course · ${s.duree} min`;
+    $('ap-infos').textContent = `${s.mode === 'endurance' ? 'Endurance' : 'Vitesse (fractionné)'} · ${s.montre ? `zone cible ${s.zone[0]}–${s.zone[1]} bpm` : 'sans montre'}`;
+    $('ap-liste').innerHTML = s.apercu.map(e => `<li><div><strong>${e.nom}</strong><span>${e.detail}</span></div></li>`).join('');
+    $('ap-conseils').innerHTML = s.astuces.map(a => `<p>💡 ${a}</p>`).join('');
+    $('ap-conseils').hidden = !s.conseils;
+    $('ap-changer').hidden = true;
+    return montrer('apercu');
+  }
+  $('ap-changer').hidden = false;
   $('ap-titre').textContent = `${s.type === 'cardio' ? 'Cardio' : 'Renfo'} · ${s.duree} min`;
   $('ap-infos').textContent = `${s.tours} tour${s.tours > 1 ? 's' : ''} · échauffement ${s.tEchauf / 60} min · retour au calme ${s.tRetour / 60} min`;
   $('ap-liste').innerHTML = s.exos.map(e => `
@@ -37,10 +48,18 @@ $('ap-retour').onclick = () => montrer('demarrer');
 $('ap-changer').onclick = () => preparerSeance(params);
 $('ap-go').onclick = lancer;
 
+// Routine libre (étirements) : même écran guidé, rien n'est enregistré
+export function lancerRoutine(noms, secondes) {
+  params = { materiel: [] };
+  s = { type: 'etirements', libre: true, tours: 1, conseils: false,
+    etapes: noms.map(nom => ({ phase: 'retour', libelle: 'Étirements', nom, mode: 'temps', valeur: secondes })) };
+  lancer();
+}
+
 // ---------- Séance guidée ----------
 
 function lancer() {
-  i = 0; debut = Date.now();
+  i = 0; debut = Date.now(); actifMs = 0; dernierTic = null;
   faits = {}; passes = {}; tropDur = new Set();
   try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}
   navigator.wakeLock?.request('screen').then(w => wakeLock = w).catch(() => {});
@@ -69,6 +88,7 @@ function etape() {
   clearInterval(minuteur);
   pauseReste = null;
   dernierBip = null;
+  dernierTic = null;
   if (i >= s.etapes.length) return terminer();
 
   const e = s.etapes[i];
@@ -76,12 +96,12 @@ function etape() {
 
   $('seance').dataset.phase = e.phase;
   $('se-barre').style.width = `${(i / s.etapes.length) * 100}%`;
-  $('se-phase').textContent = e.phase === 'travail' ? `Tour ${e.tour}/${s.tours}` : PHASES[e.phase];
+  $('se-phase').textContent = e.phase === 'travail' ? `Tour ${e.tour}/${s.tours}` : e.libelle ?? PHASES[e.phase];
   $('se-img').innerHTML = htmlImage(e.phase === 'repos' ? suivante ?? {} : e);
   $('se-nom').textContent = e.nom;
-  $('se-conseil').textContent = e.phase === 'travail' && s.conseils ? e.conseil ?? '' : '';
+  $('se-conseil').textContent = s.type === 'course' || (e.phase === 'travail' && s.conseils) ? e.conseil ?? '' : '';
   $('se-suivant').textContent = suivante ? `Ensuite : ${suivante.nom}` : 'Dernière étape !';
-  $('se-trop-dur').hidden = e.phase !== 'travail';
+  $('se-trop-dur').hidden = e.phase !== 'travail' || s.type === 'course';
   $('se-passer').textContent = e.phase === 'repos' ? 'Passer le repos' : 'Passer';
 
   if (e.mode === 'reps') {
@@ -98,6 +118,9 @@ function etape() {
 }
 
 function tic() {
+  const n = Date.now();
+  if (dernierTic) actifMs += Math.min(n - dernierTic, 1000);
+  dernierTic = n;
   const reste = Math.ceil((fin - Date.now()) / 1000);
   $('se-valeur').textContent = Math.max(0, reste);
   if (reste <= 3 && reste > 0 && reste !== dernierBip) { dernierBip = reste; bip(520, 0.08); }
@@ -120,10 +143,12 @@ $('se-action').onclick = () => {
   if (pauseReste === null) {
     pauseReste = fin - Date.now();
     clearInterval(minuteur);
+    dernierTic = null;
     $('se-action').textContent = 'Reprendre';
   } else {
     fin = Date.now() + pauseReste;
     pauseReste = null;
+    dernierTic = null;
     minuteur = setInterval(tic, 200);
     $('se-action').textContent = 'Pause';
   }
@@ -159,6 +184,9 @@ $('se-quitter').onclick = () => {
 
 function terminer() {
   arreter();
+  if (s.libre) { afficherAccueil(); toast('Routine terminée, bien joué 🧘'); return; }
+  if (s.type === 'course') return finCourse();
+  $('fin-course').hidden = true;
   const minutes = minutesFaites = Math.max(1, Math.round((Date.now() - debut) / 60000));
   const nb = Object.values(faits).reduce((a, b) => a + b, 0);
   $('fin-resume').textContent = `${minutes} min · ${nb} exercice${nb > 1 ? 's' : ''} réalisé${nb > 1 ? 's' : ''}`;
@@ -169,8 +197,61 @@ function terminer() {
   montrer('fin');
 }
 
+function finCourse() {
+  const min = Math.max(1, Math.round(actifMs / 6000) / 10);
+  $('fin-resume').textContent = `${String(min).replace('.', ',')} min de sortie (pauses non comptées)`;
+  $('fc-duree').value = min;
+  for (const id of ['fc-dist', 'fc-allure', 'fc-effort', 'fc-bpm', 'fc-bpmmax', 'fc-deniv']) $(id).value = '';
+  $('fc-bpm-bloc').hidden = $('fc-bpmmax-bloc').hidden = !s.montre;
+  $('fin-course').hidden = false;
+  $('fin-ressenti').hidden = false;
+  $('fin-accueil').hidden = true;
+  $('fin-msg').textContent = '';
+  document.querySelectorAll('[data-ressenti]').forEach(b => b.disabled = false);
+  montrer('fin');
+}
+
+const nombre = id => parseFloat($(id).value.replace(',', '.'));
+// Distance et allure sont indépendantes : avec des pauses, l'allure de la montre n'est pas durée ÷ distance
+
+async function enregistrerCourse(ressenti) {
+  const duree = nombre('fc-duree'), dist = nombre('fc-dist');
+  const entier = id => parseInt($(id).value) || null;
+  if (!(duree > 0)) return erreur({ message: 'Indique la durée.' });
+  if (s.montre && !(dist > 0)) return erreur({ message: 'Indique la distance affichée par ta montre.' });
+  const bpmMoyen = s.montre ? entier('fc-bpm') : null, bpmMax = s.montre ? entier('fc-bpmmax') : null;
+  const fc = fcMax(etat.profil.age);
+
+  document.querySelectorAll('[data-ressenti]').forEach(b => b.disabled = true);
+  const ligne = {
+    user_id: etat.uid, type: 'course', duree_prevue_min: s.duree, duree_reelle_min: duree, distance_km: dist > 0 ? dist : null,
+    bpm_moyen: bpmMoyen, bpm_max: bpmMax, ressenti, materiel_utilise: [],
+  };
+  const allure = allureNombre($('fc-allure').value);
+  const extra = { avec_montre: s.montre, effort: entier('fc-effort'), denivele_m: entier('fc-deniv'), allure_min_km: allure > 0 ? allure : null };
+  let { error } = await sb.from('seances').insert({ ...ligne, ...extra });
+  if (error && /column|schema/i.test(error.message)) ({ error } = await sb.from('seances').insert(ligne));   // colonnes facultatives pas encore créées
+  if (error) return erreur(error);
+
+  const prev = etat.progression.course;
+  const p = progresserCourse({ palier: s.palier, compteur: prev?.variante === s.palier ? prev.reps_cible : 0, ressenti, bpmMoyen, bpmMax, fc });
+  const { error: e2 } = await sb.from('progression_exercices').upsert({ user_id: etat.uid, famille: 'course', variante: p.palier, reps_cible: p.compteur, maj_le: new Date().toISOString() });
+  if (e2) return erreur(e2);
+
+  await charger(etat.uid);
+  const msgs = ['Sortie enregistrée ✅'];
+  if (dist > 0) msgs.push(`${String(dist).replace('.', ',')} km${allure > 0 ? ' à ' + allureTexte(allure) + ' min/km' : ''}.`);
+  if (bpmMax && bpmMax > fc) msgs.push(`Ton BPM max (${bpmMax}) dépasse ta FC max théorique (${fc}) : ralentis la prochaine fois.`);
+  msgs.push(p.msg);
+  $('fin-msg').textContent = msgs.join(' ');
+  $('fin-course').hidden = true;
+  $('fin-ressenti').hidden = true;
+  $('fin-accueil').hidden = false;
+}
+
 async function enregistrer(ressenti) {
   if (bloque()) return;
+  if (s.type === 'course') return enregistrerCourse(ressenti);
   document.querySelectorAll('[data-ressenti]').forEach(b => b.disabled = true);
   const uid = etat.uid;
 

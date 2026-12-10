@@ -194,36 +194,84 @@ export function calendrier(seances, annee, mois, now = Date.now()) {
 // ---------- Défis ----------
 
 export const TYPES_DEFI = {
-  pompes:          { label: "Pompes d'affilée", unite: 'pompes' },
-  squats:          { label: 'Squats en 1 minute', unite: 'squats' },
-  gainage:         { label: 'Gainage (planche)', unite: 's' },
-  course_distance: { label: 'Courir une distance', unite: 'km' },
+  pompes:             { label: "Pompes d'affilée (mini-test)", unite: 'pompes' },
+  squats:             { label: 'Squats en 1 minute (mini-test)', unite: 'squats' },
+  gainage:            { label: 'Gainage (mini-test)', unite: 's' },
+  tractions:          { label: 'Tractions', unite: 'reps', famille: 'tractions' },
+  dips:               { label: 'Dips', unite: 'reps', famille: 'dips' },
+  fentes:             { label: 'Fentes par série', unite: 'reps', famille: 'fentes' },
+  course_distance:    { label: 'Courir une distance', unite: 'km' },
+  course_duree:       { label: "Courir sans t'arrêter", unite: 'min' },
+  serie_jours:        { label: 'Série de jours actifs', unite: 'jours' },
+  semaines_regulieres: { label: 'Semaines complètes d’affilée', unite: 'sem.' },
+  seances_total:      { label: 'Nombre de séances', unite: 'séances' },
+  minutes_total:      { label: "Temps d'entraînement cumulé", unite: 'min' },
 };
 
-function serieDefi(type, tests, seances) {
-  if (type === 'course_distance') {
-    let m = 0;
-    return seances.filter(s => s.type === 'course' && s.distance_km)
-      .sort((a, b) => new Date(a.fait_le) - new Date(b.fait_le))
-      .map(s => ({ t: new Date(s.fait_le).getTime(), v: (m = Math.max(m, Number(s.distance_km))) }));
+export const ctxDefi = e => ({ tests: e.tests, seances: e.seances, exos: e.exos, semaines: e.semaines });
+
+const cumul = (pts, somme = false) => {
+  let m = 0;
+  return pts.sort((a, b) => a.t - b.t).map(p => ({ t: p.t, v: (m = somme ? m + p.v : Math.max(m, p.v)) }));
+};
+
+function semainesCompletes(c) {
+  const plan = Object.fromEntries(c.semaines.map(s => [s.debut, s.nb_seances]));
+  const lun0 = debutSemaine(Date.now());
+  let n = 0;
+  for (let k = 0; k < 26; k++) {
+    const d = new Date(lun0); d.setDate(d.getDate() - 7 * k);
+    const fin = new Date(d).setDate(d.getDate() + 7);
+    const fait = c.seances.filter(s => { const t = new Date(s.fait_le).getTime(); return t >= d.getTime() && t < fin; }).length;
+    const ok = fait >= (plan[cleJour(d.getTime())] ?? 3);
+    if (ok) n++; else if (k > 0) break;      // la semaine en cours peut encore être complétée
+  }
+  return n;
+}
+
+function serieDefi(type, c) {
+  const t = s => new Date(s.fait_le).getTime();
+  if (type === 'course_distance')
+    return cumul(c.seances.filter(s => s.type === 'course' && s.distance_km).map(s => ({ t: t(s), v: Number(s.distance_km) })));
+  if (type === 'course_duree')
+    return cumul(c.seances.filter(s => s.type === 'course' && s.duree_reelle_min).map(s => ({ t: t(s), v: Number(s.duree_reelle_min) })));
+  if (type === 'seances_total') return cumul(c.seances.map(s => ({ t: t(s), v: 1 })), true);
+  if (type === 'minutes_total') return cumul(c.seances.map(s => ({ t: t(s), v: minutes(s) })), true);
+  if (type === 'serie_jours') return c.seances.length ? [{ t: Date.now(), v: plusLongueSerie(c.seances) }] : [];
+  if (type === 'semaines_regulieres') return c.seances.length ? [{ t: Date.now(), v: semainesCompletes(c) }] : [];
+  const fam = TYPES_DEFI[type]?.famille;
+  if (fam) {
+    const par = Object.fromEntries(c.seances.map(s => [s.id, s]));
+    return cumul(c.exos.filter(e => !e.passe && e.exercice.startsWith(fam + '.') && par[e.seance_id])
+      .map(e => ({ t: t(par[e.seance_id]), v: e.reps ?? e.duree_s ?? 0 })));
   }
   const col = { pompes: 'pompes', squats: 'squats', gainage: 'gainage_s' }[type];
-  let m = 0;
-  return tests.filter(t => t[col] != null).map(t => ({ t: new Date(t.fait_le).getTime(), v: (m = Math.max(m, t[col])) }));
+  return cumul(c.tests.filter(x => x[col] != null).map(x => ({ t: new Date(x.fait_le).getTime(), v: x[col] })));
 }
 
-export const valeurActuelle = (type, tests, seances) => serieDefi(type, tests, seances).pop()?.v ?? 0;
+export const valeurActuelle = (type, c) => serieDefi(type, c).pop()?.v ?? 0;
 
-export function suggestion(type, tests, seances) {
-  const a = valeurActuelle(type, tests, seances);
-  if (type === 'pompes') return Math.max(5, Math.round(a * 1.5));
-  if (type === 'squats') return Math.max(20, Math.round(a * 1.4));
-  if (type === 'gainage') return Math.max(30, Math.round(a * 1.5 / 5) * 5);
-  return Math.min(5, Math.max(2, Math.round(a * 1.5 * 2) / 2));
+export function suggestion(type, c) {
+  const a = valeurActuelle(type, c);
+  const r5 = v => Math.round(v / 5) * 5;
+  switch (type) {
+    case 'pompes': return Math.max(5, Math.round(a * 1.5));
+    case 'squats': return Math.max(20, Math.round(a * 1.4));
+    case 'gainage': return Math.max(30, r5(a * 1.5));
+    case 'tractions': return Math.max(3, Math.round(a * 1.5));
+    case 'dips': return Math.max(8, Math.round(a * 1.4));
+    case 'fentes': return Math.max(12, Math.round(a * 1.4));
+    case 'course_duree': return Math.max(15, r5(a * 1.4));
+    case 'serie_jours': return Math.max(7, a + 7);
+    case 'semaines_regulieres': return Math.max(4, a + 2);
+    case 'seances_total': return Math.ceil((a + 1) / 10) * 10;
+    case 'minutes_total': return Math.ceil((a + 60) / 60) * 60;
+    default: return Math.min(5, Math.max(2, Math.round(a * 1.5 * 2) / 2));
+  }
 }
 
-export function estimerDefi(defi, tests, seances, now = Date.now()) {
-  const serie = serieDefi(defi.type, tests, seances);
+export function estimerDefi(defi, c, now = Date.now()) {
+  const serie = serieDefi(defi.type, c);
   const actuel = serie.at(-1)?.v ?? 0;
   const cible = Number(defi.cible);
   if (actuel >= cible) return { actuel, texte: 'Atteint 🎉' };

@@ -1,8 +1,11 @@
 import { montrer, $, aller, grandEcran } from './ui.js';
+import { calendrier, dessinerDefis } from './dashboard.js';
+import { lancerRoutine } from './seance.js';
 import { lundi } from './supabase.js';
 import { etat } from './etat.js';
 import { OBJECTIFS, evaluer } from './objectifs.js';
 import { ouvrirDemarrer } from './demarrer.js';
+import { ETIREMENTS } from './exercices.js';
 
 const CITATIONS = [
   "Le plus dur, c'est de mettre ses baskets. Le reste suit.",
@@ -60,9 +63,25 @@ export function afficherAccueil() {
   $('conseil-jour').textContent = faiteAujourdhui
     ? "Séance faite aujourd'hui 💪 Quelques minutes d'étirements ce soir aideront à récupérer."
     : CONSEILS[jour % CONSEILS.length];
+
+  const prochain = seances[0]?.type === 'renfo' ? 'cardio' : 'renfo';
+  $('prop-seance').textContent = faites >= semaine.nb_seances
+    ? 'Objectif de la semaine atteint : une séance bonus ?'
+    : `Séance conseillée : ${prochain === 'cardio' ? 'cardio à la maison' : 'renforcement'} · ${semaine.duree_min} min`;
+
+  calendrier($('acc-cal'));
+  dessinerDefis($('acc-defis'));
+  $('etir-msg').textContent = faiteAujourdhui
+    ? 'Tu viens de t’entraîner : quelques minutes d’étirements aident à récupérer.'
+    : 'Une routine douce pour les jours de repos ou pour te détendre.';
+  $('etir-apres').classList.toggle('principal', faiteAujourdhui);
+  $('etir-repos').classList.toggle('principal', !faiteAujourdhui);
 }
 
+const APRES = ['Étirement des quadriceps', 'Étirement des ischio-jambiers', 'Étirement des fessiers', 'Étirement des mollets', "Posture de l'enfant"];
+$('etir-apres').onclick = () => lancerRoutine(APRES, 45);
+$('etir-repos').onclick = () => lancerRoutine(ETIREMENTS, 70);
+
 $('btn-demarrer').onclick = () => ouvrirDemarrer();
-const PAGES = { progression: 'tableau', parametres: 'parametres' };
-document.querySelectorAll('[data-page]').forEach(b => b.onclick = () =>
-  PAGES[b.dataset.page] ? aller(PAGES[b.dataset.page]) : alert('Cette page arrive bientôt !'));
+document.querySelectorAll('#accueil [data-page=semaine]').forEach(b => b.onclick = () => aller('semaine'));
+document.querySelectorAll('#accueil [data-aller]').forEach(b => b.onclick = () => aller(b.dataset.aller));

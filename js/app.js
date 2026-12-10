@@ -44,9 +44,10 @@ $('form-auth').onsubmit = async e => {
 
   if (!inscription) {
     const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) $('auth-msg').textContent = error.message.includes('confirmed')
-      ? "Confirme d'abord ton e-mail (regarde tes mails)."
-      : 'E-mail ou mot de passe incorrect.';
+    if (error) $('auth-msg').textContent = error.message.includes('confirmed') ? "Confirme d'abord ton e-mail (regarde tes mails)."
+      : /fetch|network|url/i.test(error.message) ? "Impossible de joindre Supabase : vérifie l'URL et la clé dans js/supabase.js. (" + error.message + ')'
+      : error.message.includes('Invalid login') ? 'E-mail ou mot de passe incorrect.'
+      : error.message;
     else demarrer();
     return;
   }

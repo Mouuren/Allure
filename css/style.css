@@ -495,7 +495,8 @@ hr { border: 0; border-top: 1px solid var(--bord); margin: 14px 0; }
 .s1p { fill: #338ced; stroke: var(--carte); stroke-width: 2; }
 .s2.ref { stroke: #e76624; stroke-width: 3; stroke-linecap: round; }
 .hit { fill: transparent; cursor: crosshair; }
-.hit.actif { fill: rgba(255, 255, 255, .05); }
+.cross { stroke: var(--doux); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
+.cross[hidden] { display: none; }
 .tt { position: absolute; top: 0; background: var(--carte-2); border: 1px solid var(--bord); border-radius: 10px; padding: 8px 10px;
   font-size: .8rem; line-height: 1.35; pointer-events: none; z-index: 5; white-space: nowrap; box-shadow: 0 6px 20px rgba(0, 0, 0, .4); }
 .tt .doux { color: var(--doux); }
@@ -571,3 +572,61 @@ table.mini td:nth-child(3) { text-align: right; width: 70px; color: var(--doux);
 }
 
 @media (min-width: 1600px) { .jauges { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Champs numériques : pas de flèches natives */
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+.methode { margin-top: 12px; font-size: .85rem; color: var(--doux); }
+.methode summary { cursor: pointer; }
+.methode ul { margin: 8px 0 0 18px; display: grid; gap: 6px; }
+.methode b { color: var(--texte); font-weight: 600; }
+
+.lib-mob { display: none; }
+.solo-pc { display: flex; }
+#toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 96px); transform: translateX(-50%); z-index: 60; background: var(--carte-2);
+  border: 1px solid var(--bord); border-radius: 99px; padding: 10px 18px; font-size: .9rem; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); max-width: 90vw; }
+#toast[hidden] { display: none; }
+.etir-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.etir-btns .btn { border-radius: var(--rayon); display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 14px; }
+.etir-btns .btn span { font-weight: 400; font-size: .8rem; color: var(--doux); }
+.etir-btns .btn.principal { background: var(--accent-doux); border: 1px solid var(--accent); }
+.centre { text-align: center; }
+
+/* ---------- Téléphone : barre d'onglets en bas ---------- */
+@media (max-width: 899px) {
+  .solo-pc { display: none !important; }
+  .lib-pc { display: none; } .lib-mob { display: inline; }
+  .menu-logo { display: none; }
+  body[data-menu]:not([data-menu=""]) #menu {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    background: rgba(22, 24, 29, .94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--bord); padding: 6px 6px calc(env(safe-area-inset-bottom) + 6px);
+  }
+  #menu nav { display: flex; justify-content: space-around; }
+  #menu nav button {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border: 0; border-radius: 14px;
+    background: none; color: var(--doux); font: inherit; font-size: .68rem; font-weight: 500;
+  }
+  #menu nav button.actif { color: var(--accent); background: var(--accent-doux); }
+  #menu svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  body[data-menu]:not([data-menu=""]) main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
+  body[data-menu]:not([data-menu=""]) .entete .retour.solo-mobile, body[data-menu]:not([data-menu=""]) #tableau .entete .vide,
+  body[data-menu]:not([data-menu=""]) #hist .entete .vide, body[data-menu]:not([data-menu=""]) #df .entete .vide,
+  body[data-menu]:not([data-menu=""]) #mt .entete .vide, body[data-menu]:not([data-menu=""]) #pa .entete .vide { display: none; }
+  .entete h2 { text-align: left; }
+  #accueil .bloc { margin-top: 14px; }
+  #accueil .boutons { display: grid; grid-template-columns: 1fr; grid-template-rows: auto; flex: none; min-height: 0; gap: 10px; margin-top: 16px; }
+  #accueil #btn-demarrer { min-height: 96px; }
+  #bandeau-demo { padding-top: calc(env(safe-area-inset-top) + 4px); }
+}
+
+/* Course : choix de la montre et saisie de fin de sortie */
+#dem-bloc-montre .chips { margin-bottom: 12px; }
+.form-course { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.form-course h3, .form-course .large { grid-column: 1 / -1; }
+.form-course label { display: grid; gap: 6px; font-size: .9rem; color: var(--doux); font-weight: 500; }
+.form-course input { width: 100%; }
+.form-course label[hidden] { display: none; }
+@media (min-width: 900px) {
+  #demarrer > #dem-bloc-montre { grid-column: 2; grid-row: 2 / 7; align-self: start; }
+}

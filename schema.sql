@@ -144,3 +144,9 @@ grant select, insert, update, delete on all tables in schema public to authentic
 grant usage, select on all sequences in schema public to authenticated;
 alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
 alter default privileges in schema public grant usage, select on sequences to authenticated;
+
+-- ===== Course : champs en plus (facultatifs) =====
+alter table seances add column if not exists avec_montre boolean;
+alter table seances add column if not exists effort int check (effort between 1 and 10);
+alter table seances add column if not exists denivele_m int;
+alter table seances add column if not exists allure_min_km numeric;   -- allure moyenne saisie depuis la montre

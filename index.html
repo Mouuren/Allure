@@ -21,13 +21,15 @@
 <aside id="menu" aria-label="Navigation">
   <div class="menu-logo"><img src="icons/favicon-32.png" alt="" width="28" height="28"><span>Allure</span></div>
   <nav>
-    <button data-nav="tableau"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Tableau de bord</button>
-    <button data-nav="entrainement"><svg viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>Entraînement</button>
-    <button data-nav="historique"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historique</button>
-    <button data-nav="defis"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Défis</button>
-    <button data-nav="parametres"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Paramètres</button>
+    <button data-nav="accueil" class="solo-mobile"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
+    <button data-nav="tableau"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="lib-pc">Tableau de bord</span><span class="lib-mob">Stats</span></button>
+    <button data-nav="entrainement"><svg viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg><span class="lib-pc">Entraînement</span><span class="lib-mob">Séance</span></button>
+    <button data-nav="historique" class="solo-pc"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Historique</span></button>
+    <button data-nav="defis"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Défis</span></button>
+    <button data-nav="parametres"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span class="lib-pc">Paramètres</span><span class="lib-mob">Réglages</span></button>
   </nav>
 </aside>
+<p id="toast" role="status" hidden></p>
 <p id="bandeau-demo" hidden>Mode démo : données fictives, rien n'est enregistré.</p>
 <main>
 
@@ -142,10 +144,24 @@
     <nav class="boutons">
       <button class="btn grand" id="btn-demarrer">Démarrer</button>
       <button class="btn secondaire" data-page="semaine">Ma semaine</button>
-      <button class="btn secondaire" data-page="progression">Progression</button>
-      <button class="btn secondaire" data-page="rappels">Rappels</button>
-      <button class="btn secondaire" data-page="parametres">Paramètres</button>
     </nav>
+    <p id="prop-seance" class="aide centre"></p>
+
+    <div class="bloc"><h3>Ce mois-ci</h3><div id="acc-cal"></div></div>
+
+    <div class="bloc">
+      <div class="tete"><h3>Défis</h3><button class="lien" data-aller="defis">Tout voir →</button></div>
+      <div id="acc-defis"></div>
+    </div>
+
+    <div class="bloc" id="acc-etir">
+      <h3>Étirements &amp; récupération</h3>
+      <p class="aide" id="etir-msg"></p>
+      <div class="etir-btns">
+        <button class="btn secondaire" id="etir-apres"><b>Après la séance</b><span>5 min · 5 étirements</span></button>
+        <button class="btn secondaire" id="etir-repos"><b>Jour de repos</b><span>9 min · 8 étirements</span></button>
+      </div>
+    </div>
 
     <button id="btn-deco" class="lien">Se déconnecter</button>
   </section>
@@ -185,6 +201,15 @@
         <input type="number" id="dem-poids-val" step="0.5" min="0.5" inputmode="decimal">
         <button id="dem-poids-ok" class="btn">Ajouter</button>
       </div>
+    </div>
+
+    <div id="dem-bloc-montre" hidden>
+      <h3>Ta montre</h3>
+      <div class="chips">
+        <button class="chip actif" data-montre="1">Avec ma montre</button>
+        <button class="chip" data-montre="0">Sans montre</button>
+      </div>
+      <p class="aide" id="dem-course-aide"></p>
     </div>
 
     <button id="dem-go" class="btn grand bas">Voir ma séance</button>
@@ -234,6 +259,17 @@
       <h1 class="bravo">Bravo !</h1>
       <p id="fin-resume" class="aide"></p>
     </div>
+    <form id="fin-course" class="form-course" hidden onsubmit="return false">
+      <h3>Résultat de ta sortie</h3>
+      <label>Durée (min) <input type="number" id="fc-duree" step="0.1" min="1" inputmode="decimal"></label>
+      <label>Distance (km) <input type="text" id="fc-dist" inputmode="decimal" placeholder="ex. 3,2"></label>
+      <label>Allure moyenne affichée (min/km) <input type="text" id="fc-allure" inputmode="decimal" placeholder="ex. 6:15"></label>
+      <label>Effort ressenti (1 à 10) <input type="number" id="fc-effort" min="1" max="10" inputmode="numeric"></label>
+      <label id="fc-bpm-bloc">BPM moyen <input type="number" id="fc-bpm" min="40" max="230" inputmode="numeric"></label>
+      <label id="fc-bpmmax-bloc">BPM max <input type="number" id="fc-bpmmax" min="40" max="230" inputmode="numeric"></label>
+      <label class="large">Dénivelé positif (m), facultatif <input type="number" id="fc-deniv" min="0" inputmode="numeric"></label>
+    </form>
+
     <div id="fin-ressenti">
       <h3>Comment c'était ?</h3>
       <div class="ressentis">

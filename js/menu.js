@@ -4,9 +4,12 @@ import { afficherAccueil } from './accueil.js';
 import { afficherTableau } from './dashboard.js';
 import { afficherHistorique, afficherDefis, afficherMiniTest, afficherParametres } from './pages.js';
 import { ouvrirDemarrer } from './demarrer.js';
+import { etat, charger, bloque } from './etat.js';
+import { lancerOnboarding } from './onboarding.js';
 
 Object.assign(routes, {
   accueil: afficherAccueil, tableau: afficherTableau, entrainement: ouvrirDemarrer,
+  semaine: () => { if (!bloque()) lancerOnboarding(etat.uid, etat.profil, async () => { await charger(etat.uid); afficherAccueil(); }); },
   historique: afficherHistorique, defis: afficherDefis, minitest: afficherMiniTest, parametres: afficherParametres,
 });
 

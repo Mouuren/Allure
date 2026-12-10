@@ -1,4 +1,4 @@
-// Colle ici l'URL de ton projet et ta clé publishable (Project Settings → API Keys / Data API)
+// Projet Supabase d'Allure (l'URL et la clé "publishable" ne sont pas secrètes : la sécurité vient des règles RLS)
 const SUPABASE_URL = 'https://ioqsilclgezhabnxehkv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_FhOxLNq9Xd1PnvTRbB3qGA_RXOK39Ip';
 

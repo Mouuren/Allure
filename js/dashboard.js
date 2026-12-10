@@ -4,6 +4,7 @@ import { OBJECTIFS, evaluer } from './objectifs.js';
 import * as st from './stats.js';
 import { dessiner } from './graph.js';
 import { ouvrirDemarrer } from './demarrer.js';
+import { allureTexte } from './course.js';
 
 const PERIODES = [[4, '4 semaines'], [13, '3 mois'], [26, '6 mois']];
 const TYPES = { renfo: 'Renfo', cardio: 'Cardio', course: 'Course', salle: 'Salle' };
@@ -62,7 +63,13 @@ export function afficherTableau() {
           ${jauge('Force', frc)}
           ${jauge('Endurance', end)}
         </div>
-        <p class="aide petit">Indicateurs estimés à partir de tes séances et de ton ressenti, pas des mesures médicales.</p>
+        <details class="methode"><summary>Comment c'est calculé ?</summary><ul>
+          <li><b>Récupération</b> : la charge de tes séances des 3 derniers jours (durée × ressenti : « trop dur » compte 1,4, « correct » 1, « facile » 0,8), qui s'estompe avec le temps. Plus c'est lourd et récent, plus la jauge baisse.</li>
+          <li><b>Forme</b> : tes séances faites sur 28 jours divisées par celles que tu avais prévues.</li>
+          <li><b>Force</b> : ta place dans l'échelle de variantes de chaque exercice (ex. pompes au mur → pieds surélevés) et tes répétitions, en moyenne.</li>
+          <li><b>Endurance</b> : ta plus longue course des 8 dernières semaines, majorée de 5 % (15 % si ton BPM moyen reste sous 80 % de ta FC max), rapportée à 10 km. Sans course, on prend tes minutes de cardio sur 28 jours.</li>
+        </ul></details>
+        <p class="aide petit">Ce sont des estimations simples faites par l'appli à partir de tes séances et de ton ressenti, pas des mesures médicales.</p>
       </div>
 
       <div class="carte-tb c4 prochaine">
@@ -73,7 +80,7 @@ export function afficherTableau() {
       </div>
 
       <div class="carte-tb c4">
-        <h3>Objectifs de la semaine</h3>
+        <div class="tete"><h3>Objectifs de la semaine</h3><button class="lien" data-aller="semaine">Modifier</button></div>
         <ul class="liste-obj">${(semaine?.objectifs ?? []).map(o => `<li>${ev.icone} ${OBJECTIFS[o].label}</li>`).join('')}</ul>
         ${ev && ev.statut !== 'ok' ? `<p class="aide petit">${esc(ev.texte)}</p>` : ''}
         <div class="barre-prog"><i style="width:${minPrevu ? Math.min(100, minFaites / minPrevu * 100) : 0}%"></i></div>
@@ -109,6 +116,8 @@ export function afficherTableau() {
             <div id="g-exo"></div>
           </div>
           <div><h4>Distance des courses (km)</h4><div id="g-course"></div></div>
+          <div><h4>Allure moyenne des courses (min/km)</h4><div id="g-allure"></div></div>
+          <div><h4>BPM moyen des courses</h4><div id="g-bpm"></div></div>
         </div>
       </div>
 
@@ -136,9 +145,9 @@ export function afficherTableau() {
     courbes();
   });
 
-  defis();
+  dessinerDefis($('tb-defis'));
   courbes();
-  calendrier();
+  calendrier($('tb-cal'));
   miniTest();
 }
 
@@ -153,12 +162,13 @@ function jauge(nom, j) {
   </div>`;
 }
 
-function defis() {
-  const { defis: liste, tests, seances } = etat;
+export function dessinerDefis(el) {
+  const { defis: liste } = etat;
+  const c = st.ctxDefi(etat);
   const racines = liste.filter(d => !d.parent_id && d.statut === 'en_cours').slice(0, 3);
-  $('tb-defis').innerHTML = racines.map(d => {
+  el.innerHTML = racines.map(d => {
     const t = st.TYPES_DEFI[d.type];
-    const e = st.estimerDefi(d, tests, seances);
+    const e = st.estimerDefi(d, c);
     const pct = Math.min(100, e.actuel / d.cible * 100);
     return `<div class="defi"><p><b>${t.label}</b> · ${virgule(e.actuel)} / ${virgule(d.cible)} ${t.unite}</p>
       <div class="barre-prog"><i style="width:${pct}%"></i></div><p class="aide petit">${esc(e.texte)}</p></div>`;
@@ -169,12 +179,12 @@ function courbes() {
   const { seances, semaines, exos } = etat;
   const sem = st.semaines(seances, periode, semaines);
   dessiner($('g-reg'), {
-    type: 'barres', serie: 'Séances faites', unite: 'séances', refNom: 'Séances prévues',
+    type: 'barres', entier: true, serie: 'Séances faites', unite: 'séances', refNom: 'Séances prévues',
     points: sem.map(s => ({ x: s.label, y: s.n })),
     ref: sem.map(s => ({ y: s.prevu })),
   });
   dessiner($('g-tps'), {
-    type: 'ligne', serie: 'Minutes', unite: 'min',
+    type: 'ligne', entier: true, serie: 'Minutes', unite: 'min',
     points: sem.map(s => ({ x: s.label, y: s.min })),
   });
 
@@ -187,7 +197,7 @@ function courbes() {
   const limite = Date.now() - periode * 7 * 86400000;
   const pts = famille ? st.niveauxExercice(famille, exos, seances).filter(p => p.t >= limite) : [];
   dessiner($('g-exo'), {
-    type: 'ligne', serie: 'Niveau (% de l\'échelle)', unite: '%',
+    type: 'ligne', entier: true, serie: 'Niveau (% de l\'échelle)', unite: '%',
     points: pts.map(p => ({ x: st.jourCourt(p.t), y: p.y, tip: `${p.tip} (niveau ${p.y} %)` })),
     vide: 'Fais une séance de renforcement pour voir ta progression.',
   });
@@ -198,6 +208,17 @@ function courbes() {
     points: courses.map(s => ({ x: st.jourCourt(new Date(s.fait_le).getTime()), y: Number(s.distance_km), tip: `${virgule(Number(s.distance_km))} km · ${s.bpm_moyen ?? '?'} bpm moy.` })),
     vide: 'Les courses saisies depuis ta montre apparaîtront ici.',
   });
+  const allureDe = s => Number(s.allure_min_km) || (s.duree_reelle_min && s.distance_km ? s.duree_reelle_min / s.distance_km : null);
+  dessiner($('g-allure'), {
+    type: 'ligne', serie: 'Allure', unite: 'min/km',
+    points: courses.filter(allureDe).map(s => { const a = allureDe(s); return { x: st.jourCourt(new Date(s.fait_le).getTime()), y: Math.round(a * 100) / 100, tip: `${allureTexte(a)} min/km sur ${virgule(Number(s.distance_km))} km` }; }),
+    vide: 'Ton allure apparaîtra après tes premières courses.',
+  });
+  dessiner($('g-bpm'), {
+    type: 'ligne', entier: true, serie: 'BPM moyen', unite: 'bpm',
+    points: courses.filter(s => s.bpm_moyen).map(s => ({ x: st.jourCourt(new Date(s.fait_le).getTime()), y: s.bpm_moyen, tip: `${s.bpm_moyen} bpm moy.${s.bpm_max ? ' · max ' + s.bpm_max : ''}` })),
+    vide: 'Saisis le BPM affiché par ta montre à la fin de tes courses.',
+  });
 }
 
 // Nom lisible d'une famille : on prend la variante intermédiaire la plus courante
@@ -207,18 +228,18 @@ const NOMS_FAMILLE = {
 };
 const nomFamille = f => NOMS_FAMILLE[f] ?? f;
 
-function calendrier() {
+export function calendrier(el) {
   const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + decalMois);
   const cases = st.calendrier(etat.seances, d.getFullYear(), d.getMonth());
   const titre = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-  $('tb-cal').innerHTML = `
+  el.innerHTML = `
     <div class="tete"><h3 style="text-transform:capitalize">${titre}</h3>
-      <div class="mois-nav"><button class="lien" id="cal-p" aria-label="Mois précédent">←</button><button class="lien" id="cal-n" aria-label="Mois suivant" ${decalMois >= 0 ? 'disabled' : ''}>→</button></div></div>
+      <div class="mois-nav"><button class="lien cal-p" aria-label="Mois précédent">←</button><button class="lien cal-n" aria-label="Mois suivant" ${decalMois >= 0 ? 'disabled' : ''}>→</button></div></div>
     <div class="cal">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(j => `<span class="cal-j">${j}</span>`).join('')}
     ${cases.map(c => !c ? '<span></span>' : `<span class="cal-c${c.n ? ' fait' : ''}${c.auj ? ' auj' : ''}" title="${c.n ? c.types.map(t => TYPES[t]).join(', ') : ''}">${c.j}${c.n ? '<i></i>' : ''}</span>`).join('')}</div>
     <p class="aide petit">● séance faite · cadre = aujourd'hui</p>`;
-  $('cal-p').onclick = () => { decalMois--; calendrier(); };
-  $('cal-n').onclick = () => { decalMois++; calendrier(); };
+  el.querySelector('.cal-p').onclick = () => { decalMois--; calendrier(el); };
+  el.querySelector('.cal-n').onclick = () => { decalMois++; calendrier(el); };
 }
 
 function miniTest() {

@@ -20,7 +20,7 @@ export async function charger(uid) {
     sb.from('semaines').select('*').eq('user_id', uid).eq('debut', lundi()).maybeSingle(),
     sb.from('materiel').select('*').eq('user_id', uid).order('id'),
     sb.from('progression_exercices').select('*').eq('user_id', uid),
-    sb.from('seances').select('id, type, fait_le, ressenti, duree_prevue_min, duree_reelle_min, distance_km, bpm_moyen, bpm_max')
+    sb.from('seances').select('*')
       .eq('user_id', uid).gte('fait_le', depuis).order('fait_le', { ascending: false }),
     sb.from('semaines').select('debut, objectifs, nb_seances, duree_min').eq('user_id', uid),
     sb.from('mini_tests').select('*').eq('user_id', uid).order('fait_le'),

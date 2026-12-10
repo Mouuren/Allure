@@ -39,9 +39,10 @@ export function afficherHistorique() {
 
 export function afficherDefis() {
   montrer('defis');
-  const { defis, tests, seances } = etat;
+  const { defis } = etat;
+  const c = st.ctxDefi(etat);
   const ligne = (d, enfant = false) => {
-    const t = st.TYPES_DEFI[d.type], e = st.estimerDefi(d, tests, seances);
+    const t = st.TYPES_DEFI[d.type], e = st.estimerDefi(d, c);
     const pct = Math.min(100, e.actuel / d.cible * 100);
     return `<div class="defi${enfant ? ' etape' : ''}"><p>${e.actuel >= d.cible ? '✅' : enfant ? '↳' : '🎯'} <b>${enfant ? 'Étape' : t.label}</b> · ${virgule(e.actuel)} / ${virgule(d.cible)} ${t.unite}${d.mode === 'temps' ? ' (en temps)' : ''}</p>
       <div class="barre-prog"><i style="width:${pct}%"></i></div><p class="aide petit">${esc(e.texte)}</p></div>`;
@@ -56,7 +57,7 @@ export function afficherDefis() {
         <h3>Nouveau défi</h3>
         <label>Défi <select id="df-type">${Object.entries(st.TYPES_DEFI).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}</select></label>
         <label><span>Objectif <span id="df-unite"></span></span><input type="number" id="df-cible" min="1" step="any" required></label>
-        <label id="df-mode-bloc" hidden>But <select id="df-mode"><option value="terminer">Terminer la distance</option><option value="temps">Faire un temps</option></select></label>
+        <label id="df-mode-bloc" hidden>But <select id="df-mode"><option value="terminer">Terminer sans objectif de vitesse</option><option value="temps">Faire un temps</option></select></label>
         <p class="aide" id="df-aide"></p>
         <button class="btn" type="submit">Créer le défi</button>
         <p class="msg" id="df-msg"></p>
@@ -66,10 +67,10 @@ export function afficherDefis() {
 
   const maj = () => {
     const type = $('df-type').value, t = st.TYPES_DEFI[type];
-    $('df-cible').value = st.suggestion(type, tests, seances);
+    $('df-cible').value = st.suggestion(type, c);
     $('df-unite').textContent = `(${t.unite})`;
-    $('df-mode-bloc').hidden = type !== 'course_distance';
-    $('df-aide').textContent = `Tu en es à ${virgule(st.valeurActuelle(type, tests, seances))} ${t.unite}. L'appli propose un premier objectif adapté ; si tu en choisis un plus dur, elle ajoute des étapes intermédiaires.`;
+    $('df-mode-bloc').hidden = !type.startsWith('course');
+    $('df-aide').textContent = `Tu en es à ${virgule(st.valeurActuelle(type, c))} ${t.unite}. L'appli propose un premier objectif adapté ; si tu en choisis un plus dur, elle ajoute des étapes intermédiaires.`;
   };
   $('df-type').onchange = maj;
   maj();
@@ -78,8 +79,8 @@ export function afficherDefis() {
     e.preventDefault();
     if (bloque()) return;
     const type = $('df-type').value, cible = Number($('df-cible').value);
-    const actuel = st.valeurActuelle(type, tests, seances), sugg = st.suggestion(type, tests, seances);
-    const mode = type === 'course_distance' ? $('df-mode').value : null;
+    const actuel = st.valeurActuelle(type, c), sugg = st.suggestion(type, c);
+    const mode = type.startsWith('course') ? $('df-mode').value : null;
     const { data: parent, error } = await sb.from('defis').insert({ user_id: etat.uid, type, cible, mode }).select('id').single();
     if (error) return $('df-msg').textContent = 'Erreur : ' + error.message;
     if (cible > sugg * 1.2 && cible > actuel) {
@@ -127,7 +128,7 @@ export function afficherParametres() {
     <div class="pa-grille">
       <form class="carte-tb" id="pa-profil">
         <h3>Profil</h3>
-        <label>Prénom <input id="pa-prenom" value="${esc(p.prenom)}" maxlength="30" required></label>
+        <label>Prénom <input type="text" id="pa-prenom" value="${esc(p.prenom)}" maxlength="30" required></label>
         <label>Âge <input type="number" id="pa-age" value="${p.age ?? ''}" min="10" max="100" required></label>
         <label>Niveau <select id="pa-niveau">${Object.entries(NIVEAUX).map(([k, v]) => `<option value="${k}"${p.niveau === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
         <label class="ligne-check"><input type="checkbox" id="pa-conseils" ${p.conseils_actifs !== false ? 'checked' : ''}> Afficher les conseils pour débutants</label>
@@ -173,10 +174,7 @@ export function afficherParametres() {
     Object.assign(etat.profil, maj);
     $('pa-msg').textContent = 'Enregistré ✅';
   };
-  $('pa-semaine').onclick = () => {
-    if (bloque()) return;
-    lancerOnboarding(etat.uid, etat.profil, async () => { await charger(etat.uid); afficherParametres(); });
-  };
+  $('pa-semaine').onclick = () => aller('semaine');
   $('pa').querySelectorAll('[data-suppr]').forEach(b => b.onclick = async () => {
     if (bloque()) return;
     await sb.from('materiel').delete().eq('id', b.dataset.suppr);

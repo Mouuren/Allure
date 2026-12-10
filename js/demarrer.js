@@ -9,18 +9,22 @@ import { afficherAccueil } from './accueil.js';
 const TYPES = {
   renfo:  { nom: 'Renforcement', lieu: 'Maison' },
   cardio: { nom: 'Cardio', lieu: 'Maison' },
-  course: { nom: 'Course', lieu: 'Extérieur', bientot: true },
+  course: { nom: 'Course / marche rapide', lieu: 'Extérieur' },
   salle:  { nom: 'Salle de sport', lieu: 'Salle', bientot: true },
 };
 const MAISON = ['renfo', 'cardio'];
 
-const choix = { type: 'renfo', duree: 30, materiel: new Set() };  // materiel = ids des lignes de la table "materiel"
+const lireMontre = () => { try { return localStorage.getItem('allure.montre') !== '0'; } catch { return true; } };
+const choix = { type: 'renfo', duree: 30, materiel: new Set(), montre: lireMontre() };  // materiel = ids des lignes de la table "materiel"
 let propose = 'renfo', attentePoids = null;
 
 function typePropose() {
   const obj = etat.semaine.objectifs;
   const veutCardio = obj.some(o => ['endurance', 'poids', 'forme', 'stress', 'defi'].includes(o));
   const veutRenfo = obj.some(o => ['muscler', 'forme', 'poids', 'defi', 'souplesse'].includes(o));
+  const derniereCourse = etat.seances.find(x => x.type === 'course');
+  const recent = derniereCourse && Date.now() - new Date(derniereCourse.fait_le) < 3 * 86400000;
+  if (obj.includes('endurance') && !recent && etat.seances[0]?.type !== 'course') return 'course';
   if (!veutCardio) return 'renfo';
   if (!veutRenfo) return 'cardio';
   return etat.seances[0]?.type === 'renfo' ? 'cardio' : 'renfo';
@@ -58,6 +62,13 @@ function rendre() {
     .map(d => `<button class="chip ${d === choix.duree ? 'actif' : ''}" data-duree="${d}">${d} min</button>`).join('');
 
   $('dem-bloc-mat').hidden = !MAISON.includes(choix.type);
+  $('dem-bloc-montre').hidden = choix.type !== 'course';
+  document.querySelectorAll('[data-montre]').forEach(b => b.classList.toggle('actif', (b.dataset.montre === '1') === choix.montre));
+  const derniere = etat.seances.find(x => x.type === 'course' && x.duree_reelle_min);
+  $('dem-course-aide').textContent = (choix.montre
+    ? 'Tu lances le chrono ici ; à la fin, tu saisis distance, allure et BPM affichés par ta montre.'
+    : 'Tu lances le chrono ici ; à la fin, tu indiques la distance si tu la connais.')
+    + (derniere ? ` Dernière sortie : ${Math.round(derniere.duree_reelle_min)} min, conseillé cette fois : environ ${Math.round(derniere.duree_reelle_min * 1.1)} min.` : '');
   $('dem-mat').innerHTML =
     etat.materiel.map(m => tuile(m.type, m.poids_kg, `data-id="${m.id}"`, choix.materiel.has(m.id))).join('') +
     `<button class="tuile ajout" id="dem-ajout"><span class="plus">+</span><span>Ajouter</span></button>`;
@@ -136,7 +147,23 @@ $('dem-poids-ok').onclick = () => {
   if (p > 0) ajouterMateriel(attentePoids, p);
 };
 
+$('dem-bloc-montre').onclick = e => {
+  const b = e.target.closest('[data-montre]');
+  if (!b) return;
+  choix.montre = b.dataset.montre === '1';
+  try { localStorage.setItem('allure.montre', choix.montre ? '1' : '0'); } catch {}
+  rendre();
+};
+
 $('dem-go').onclick = async () => {
+  if (choix.type === 'course') {
+    return preparerSeance({
+      type: 'course', duree: choix.duree, niveau: etat.profil.niveau, objectifs: etat.semaine.objectifs,
+      progression: etat.progression, age: etat.profil.age, montre: choix.montre,
+      derniere: etat.seances.find(x => x.type === 'course' && x.distance_km && x.duree_reelle_min),
+      conseils: etat.profil.conseils_actifs,
+    });
+  }
   const sel = MAISON.includes(choix.type) ? etat.materiel.filter(m => choix.materiel.has(m.id)) : [];
   const conseilsActifs = etat.profil.conseils_actifs;
   preparerSeance({
