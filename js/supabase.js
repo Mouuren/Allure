@@ -2,6 +2,9 @@
 const SUPABASE_URL = 'https://ioqsilclgezhabnxehkv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_FhOxLNq9Xd1PnvTRbB3qGA_RXOK39Ip';
 
+// Clé PUBLIQUE des notifications (générée avec outils/generer-cles.html) — la clé privée, elle, reste dans Supabase
+export const VAPID_PUBLIC_KEY = 'BFz4YtOSvcJEEgqOuLftmGStWAFB7Mu3FZrqro4wlCwYLz4oEpjX5rBvvWUjAqdLF01yOEbkBoaFrdXNB20iFVw';
+
 export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // Date du lundi de la semaine en cours, au format AAAA-MM-JJ (heure locale)

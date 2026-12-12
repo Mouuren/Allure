@@ -1,9 +1,9 @@
-const CACHE = 'allure-v12';
+const CACHE = 'allure-v13';
 const FICHIERS = [
   './', 'index.html', 'manifest.json', 'css/style.css',
   'js/app.js', 'js/ui.js', 'js/supabase.js', 'js/objectifs.js', 'js/onboarding.js', 'js/accueil.js', 'js/etat.js', 'js/exercices.js',
   'js/stats.js', 'js/graph.js', 'js/dashboard.js', 'js/pages.js', 'js/menu.js', 'js/demo.js', 'js/images.js', 'js/course.js',
-  'js/generateur.js', 'js/salle.js', 'js/progression.js', 'js/materiel.js', 'js/demarrer.js', 'js/seance.js',
+  'js/generateur.js', 'js/salle.js', 'js/rappels.js', 'js/progression.js', 'js/materiel.js', 'js/demarrer.js', 'js/seance.js',
   'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
@@ -27,13 +27,21 @@ self.addEventListener('fetch', e => {
   );
 });
 
-// Notifications push (branchées à l'étape 7)
+// Notifications push : envoyées par la fonction « rappels » de Supabase
 self.addEventListener('push', e => {
-  const d = e.data?.json() ?? { titre: 'Allure', texte: '' };
-  e.waitUntil(self.registration.showNotification(d.titre, { body: d.texte, icon: 'icons/icon-192.png' }));
+  let d = {};
+  try { d = e.data?.json() ?? {}; } catch { d = { texte: e.data?.text() }; }
+  e.waitUntil(self.registration.showNotification(d.titre ?? 'Allure', {
+    body: d.texte ?? '', icon: 'icons/icon-192.png', badge: 'icons/favicon-32.png', tag: d.tag, data: { url: d.url ?? './' },
+  }));
 });
 
+// Toucher la notification ouvre (ou ramène au premier plan) l'appli
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(self.clients.openWindow('./'));
+  const url = new URL(e.notification.data?.url ?? './', self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(liste => {
+    const ouverte = liste.find(c => c.url.startsWith(self.registration.scope));
+    return ouverte ? ouverte.focus() : clients.openWindow(url);
+  }));
 });

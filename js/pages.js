@@ -3,6 +3,7 @@ import { montrer, $, esc, aller } from './ui.js';
 import { etat, charger, bloque } from './etat.js';
 import { FAMILLES } from './exercices.js';
 import { nomSalle } from './salle.js';
+import { htmlRappels, brancherRappels } from './rappels.js';
 import { CATALOGUE } from './materiel.js';
 import { OBJECTIFS } from './objectifs.js';
 import { lancerOnboarding } from './onboarding.js';
@@ -148,10 +149,7 @@ export function afficherParametres() {
         <p class="aide petit">Pour ajouter du matériel, touche « + » au moment de lancer une séance.</p>
       </div>
 
-      <div class="carte-tb">
-        <h3>Rappels</h3>
-        <p class="aide">Notifications de séance, de repos, d'hydratation, de sommeil et bilan du dimanche soir : elles arrivent avec l'étape des notifications.</p>
-      </div>
+      <div class="carte-tb" id="pa-rappels">${htmlRappels()}</div>
 
       <div class="carte-tb">
         <h3>Mes données</h3>
@@ -175,6 +173,7 @@ export function afficherParametres() {
     Object.assign(etat.profil, maj);
     $('pa-msg').textContent = 'Enregistré ✅';
   };
+  brancherRappels();
   $('pa-semaine').onclick = () => aller('semaine');
   $('pa').querySelectorAll('[data-suppr]').forEach(b => b.onclick = async () => {
     if (bloque()) return;

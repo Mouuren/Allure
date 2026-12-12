@@ -150,3 +150,15 @@ alter table seances add column if not exists avec_montre boolean;
 alter table seances add column if not exists effort int check (effort between 1 and 10);
 alter table seances add column if not exists denivele_m int;
 alter table seances add column if not exists allure_min_km numeric;   -- allure moyenne saisie depuis la montre
+
+-- ===== Rappels : réglages et anti-doublons des notifications =====
+alter table profils add column if not exists rappels jsonb default '{}'::jsonb;
+
+create table if not exists rappels_envoyes (
+  user_id uuid not null references auth.users on delete cascade,
+  type text not null,
+  cle text not null,
+  envoye_le timestamptz default now(),
+  primary key (user_id, type, cle)
+);
+alter table rappels_envoyes enable row level security;   -- aucune règle : seul le serveur (fonction « rappels ») y accède
