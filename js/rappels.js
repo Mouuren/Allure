@@ -141,7 +141,9 @@ export function brancherRappels() {
     msg('Envoi…');
     const { data, error } = await sb.functions.invoke('rappels', { body: { test: true } });
     if (error) return msg('Erreur : la fonction « rappels » ne répond pas (' + (error.message ?? error) + ').');
-    msg(data?.envoyees ? 'Test envoyé : la notification arrive dans quelques secondes.' : 'Aucun appareil abonné : active d\'abord les notifications.');
+    if (data?.envoyees) return msg('Test envoyé : la notification arrive dans quelques secondes.');
+    if (data?.erreurs?.length) return msg(`Envoi refusé : ${data.erreurs[0].slice(0, 160)}`);
+    msg(data?.abonnes === 0 ? 'Aucun appareil abonné côté serveur : touche « Désactiver » puis « Activer » à nouveau.' : 'Rien n\'a été envoyé.');
   };
 
   rafraichir();
