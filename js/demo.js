@@ -23,7 +23,7 @@ export function chargerDemo() {
       if (t > maintenant - 3 * 3600000 && w === 0 && j > ((new Date(maintenant).getDay() + 6) % 7)) continue;
       if (t > maintenant) continue;
       const progres = (10 - w) / 10;
-      const type = j === 4 && w < 7 ? 'course' : j % 4 === 2 ? 'cardio' : 'renfo';
+      const type = j === 4 && w < 7 ? 'course' : j === 2 && w < 6 ? 'salle' : j % 4 === 2 ? 'cardio' : 'renfo';
       const s = {
         id: id++, type, fait_le: new Date(t).toISOString(),
         ressenti: alea() > .75 ? 'dur' : alea() > .45 ? 'correct' : 'facile',
@@ -35,7 +35,16 @@ export function chargerDemo() {
         duree_reelle_min: Math.round(22 + progres * 14),
       });
       seances.push(s);
-      if (type !== 'course') {
+      if (type === 'salle') {
+        const a = 5 - w;                         // 0 = première séance de salle
+        const ch = (base, pas) => base + Math.max(0, Math.floor(a * .8)) * pas;
+        exos.push(
+          { seance_id: s.id, exercice: 'salle.presse', series: 3, reps: 12, duree_s: null, poids_kg: ch(40, 5), passe: false },
+          { seance_id: s.id, exercice: 'salle.developpe_machine', series: 3, reps: 12, duree_s: null, poids_kg: ch(20, 2.5), passe: false },
+          { seance_id: s.id, exercice: 'salle.tirage_vertical', series: 3, reps: 12, duree_s: null, poids_kg: ch(25, 2.5), passe: false },
+          { seance_id: s.id, exercice: 'salle.curl_machine', series: 3, reps: 12, duree_s: null, poids_kg: ch(10, 2.5), passe: false },
+        );
+      } else if (type !== 'course') {
         const v = progres < .35 ? 0 : progres < .75 ? 1 : 2;
         exos.push(
           { seance_id: s.id, exercice: `pompes.${Math.min(3, v + 1)}`, series: 3, reps: Math.round(6 + (progres * 8) % 8 + alea() * 2), duree_s: null, poids_kg: null, passe: false },
@@ -58,6 +67,7 @@ export function chargerDemo() {
       rowing: { famille: 'rowing', variante: 0, reps_cible: 12 },
     },
     seances, exos, semaines,
+    charges: [],
     tests: [
       { fait_le: new Date(maintenant - 70 * J).toISOString(), squats: 18, pompes: 4, gainage_s: 25 },
       { fait_le: new Date(maintenant - 35 * J).toISOString(), squats: 24, pompes: 8, gainage_s: 38 },

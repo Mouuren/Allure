@@ -7,6 +7,7 @@ import { FAMILLES } from './exercices.js';
 import { genererSeance, choisirVariante } from './generateur.js';
 import { progresser, progresserCardio } from './progression.js';
 import { afficherAccueil } from './accueil.js';
+import { genererSalle, equivalent, chargePour, etapeSerie, kg, EXOS } from './salle.js';
 
 const PHASES = { echauffement: 'Échauffement', repos: 'Repos', retour: 'Retour au calme' };
 
@@ -16,7 +17,7 @@ let faits, passes, tropDur, minutesFaites = 1, actifMs = 0, dernierTic = null;
 
 export function preparerSeance(p) {
   params = p;
-  s = p.type === 'course' ? genererCourse(p) : genererSeance(p);
+  s = p.type === 'course' ? genererCourse(p) : p.type === 'salle' ? genererSalle(p) : genererSeance(p);
   afficherApercu();
 }
 
@@ -32,6 +33,16 @@ function afficherApercu() {
     $('ap-conseils').innerHTML = s.astuces.map(a => `<p>💡 ${a}</p>`).join('');
     $('ap-conseils').hidden = !s.conseils;
     $('ap-changer').hidden = true;
+    return montrer('apercu');
+  }
+  if (s.type === 'salle') {
+    $('ap-titre').textContent = `Salle · ${s.duree} min`;
+    $('ap-infos').textContent = `${s.exos.length} exercices · ${s.series} séries de ${s.reps} · repos ${s.repos} s`;
+    $('ap-liste').innerHTML = s.exos.map(e => `
+      <li>${htmlImage({ image: e.image }, 'mini')}<div><strong>${e.nom}</strong><span>${e.muscles}${e.charge ? ` · ${kg(e.poids)} kg` : ''}${e.tag ? ` · ${e.tag}` : ''}</span></div><b>${e.series} × ${e.reps}</b></li>`).join('');
+    $('ap-conseils').innerHTML = s.astuces.map(a => `<p>💡 ${a}</p>`).join('');
+    $('ap-conseils').hidden = !s.astuces.length;
+    $('ap-changer').hidden = false;
     return montrer('apercu');
   }
   $('ap-changer').hidden = false;
@@ -95,18 +106,28 @@ function etape() {
   const suivante = s.etapes.slice(i + 1).find(x => x.phase !== 'repos');
 
   $('seance').dataset.phase = e.phase;
+  $('seance').dataset.type = s.type;
   $('se-barre').style.width = `${(i / s.etapes.length) * 100}%`;
-  $('se-phase').textContent = e.phase === 'travail' ? `Tour ${e.tour}/${s.tours}` : e.libelle ?? PHASES[e.phase];
+  $('se-phase').textContent = e.phase === 'travail' && !e.libelle ? `Tour ${e.tour}/${s.tours}` : e.libelle ?? PHASES[e.phase];
   $('se-img').innerHTML = htmlImage(e.phase === 'repos' ? suivante ?? {} : e);
   $('se-nom').textContent = e.nom;
-  $('se-conseil').textContent = s.type === 'course' || (e.phase === 'travail' && s.conseils) ? e.conseil ?? '' : '';
-  $('se-suivant').textContent = suivante ? `Ensuite : ${suivante.nom}` : 'Dernière étape !';
+  $('se-conseil').textContent = s.type === 'course' || s.type === 'salle' || (e.phase === 'travail' && s.conseils) ? e.conseil ?? '' : '';
+  $('se-suivant').textContent = suivante ? `Ensuite : ${suivante.nom}${suivante.salle && suivante.charge ? ' · ' + kg(suivante.poids) + ' kg' : ''}` : 'Dernière étape !';
   $('se-trop-dur').hidden = e.phase !== 'travail' || s.type === 'course';
+  $('se-trop-dur').textContent = s.type === 'salle' ? 'Trop lourd' : 'Trop dur';
+  const salle = !!e.salle;
+  $('se-indispo').hidden = !salle;
+  $('se-charge').hidden = !(salle && e.charge);
+  $('se-ch-aide').hidden = !salle || !e.suggere || e.serie !== 1;
+  if (salle) {
+    $('se-ch-val').value = kg(e.poids);
+    $('se-ch-aide').textContent = e.suggere;
+  }
   $('se-passer').textContent = e.phase === 'repos' ? 'Passer le repos' : 'Passer';
 
   if (e.mode === 'reps') {
     $('se-valeur').textContent = `× ${e.valeur}`;
-    $('se-unite').textContent = e.poids ? `répétitions · ${e.poids} kg` : 'répétitions';
+    $('se-unite').textContent = e.poids && !e.salle ? `répétitions · ${e.poids} kg` : 'répétitions';
     $('se-action').textContent = "C'est fait";
   } else {
     $('se-unite').textContent = 'secondes';
@@ -159,6 +180,13 @@ $('se-passer').onclick = () => suivant(false);
 // Trop dur : on passe à la variante plus facile pour le reste de la séance
 $('se-trop-dur').onclick = () => {
   const e = s.etapes[i];
+  if (s.type === 'salle') {            // trop lourd : on baisse la charge pour le reste de l'exercice
+    if (e.charge && e.poids - e.pas >= e.pas) {
+      changerCharge(e.poids - e.pas);
+      return toast(`On baisse à ${kg(s.etapes[i].poids)} kg.`);
+    }
+    return suivant(false);
+  }
   const v = FAMILLES[e.famille].variantes;
   const j = e.variante > 0 ? choisirVariante(e.famille, e.variante - 1, params.materiel) : -1;
 
@@ -171,6 +199,35 @@ $('se-trop-dur').onclick = () => {
     const cardio = FAMILLES[x.famille].groupe === 'cardio';
     Object.assign(x, { variante: j, nom: v[j].nom, conseil: v[j].conseil, mode: v[j].mode, valeur: cardio ? x.valeur : v[j].min });
   }
+  etape();
+};
+
+// Charge (salle) : appliquée à cette série et aux suivantes du même exercice
+function changerCharge(v) {
+  const e = s.etapes[i];
+  if (!e?.salle || !e.charge || !(v >= 0)) return;
+  v = Math.round(v * 2) / 2;
+  for (const x of s.etapes.slice(i)) if (x.salle && x.exoId === e.exoId) x.poids = v;
+  $('se-ch-val').value = kg(v);
+}
+$('se-ch-moins').onclick = () => changerCharge(s.etapes[i].poids - s.etapes[i].pas);
+$('se-ch-plus').onclick = () => changerCharge(s.etapes[i].poids + s.etapes[i].pas);
+$('se-ch-val').onchange = () => changerCharge(parseFloat($('se-ch-val').value.replace(',', '.')));
+$('se-ch-val').onfocus = () => $('se-ch-val').select();
+
+// Machine indisponible : on remplace l'exercice par un équivalent pour les séries restantes
+$('se-indispo').onclick = () => {
+  const e = s.etapes[i];
+  s.indispos.add(e.exoId);
+  const ex = equivalent(e.exoId, s.ids, s.indispos);
+  if (!ex) { toast('Pas de remplacement disponible : exercice passé.'); return suivant(false); }
+  s.ids.add(ex.id);
+  const reste = s.etapes.slice(i).filter(x => x.salle && x.exoId === e.exoId);
+  const c = chargePour(ex);
+  for (const x of reste) Object.assign(x, etapeSerie(ex, x.serie, s.series, x.valeur, c), { phase: 'travail' });
+  const exo = s.exos.find(x => x.id === e.exoId);
+  if (exo) Object.assign(exo, ex, { poids: c.poids, tag: c.tag, msg: c.msg });
+  toast(`Remplacé par : ${ex.nom}`);
   etape();
 };
 
@@ -188,7 +245,7 @@ function terminer() {
   if (s.type === 'course') return finCourse();
   $('fin-course').hidden = true;
   const minutes = minutesFaites = Math.max(1, Math.round((Date.now() - debut) / 60000));
-  const nb = Object.values(faits).reduce((a, b) => a + b, 0);
+  const nb = s.type === 'salle' ? Object.keys(faits).length : Object.values(faits).reduce((a, b) => a + b, 0);
   $('fin-resume').textContent = `${minutes} min · ${nb} exercice${nb > 1 ? 's' : ''} réalisé${nb > 1 ? 's' : ''}`;
   $('fin-ressenti').hidden = false;
   $('fin-accueil').hidden = true;
@@ -249,8 +306,44 @@ async function enregistrerCourse(ressenti) {
   $('fin-accueil').hidden = false;
 }
 
+async function enregistrerSalle(ressenti) {
+  const uid = etat.uid;
+  document.querySelectorAll('[data-ressenti]').forEach(b => b.disabled = true);
+  const { data: seance, error } = await sb.from('seances')
+    .insert({ user_id: uid, type: 'salle', duree_prevue_min: s.duree, duree_reelle_min: minutesFaites, ressenti, materiel_utilise: [] })
+    .select('id').single();
+  if (error) return erreur(error);
+
+  // Un enregistrement par exercice : nombre de séries faites et dernière charge utilisée
+  const parExo = new Map();
+  for (const e of s.etapes) if (e.phase === 'travail' && e.salle) parExo.set(e.exoId, e);   // la dernière étape porte la charge finale
+  const lignes = [], charges = [];
+  const maintenant = new Date().toISOString();
+  for (const e of parExo.values()) {
+    const fait = faits[e.famille] ?? 0;
+    lignes.push({ user_id: uid, seance_id: seance.id, exercice: e.famille, series: fait, reps: e.valeur, duree_s: null, poids_kg: e.charge ? e.poids : null, passe: !fait });
+    if (fait && e.charge) charges.push({ user_id: uid, exercice: e.famille, poids_kg: e.poids, maj_le: maintenant });
+  }
+  const res = await Promise.all([
+    lignes.length ? sb.from('seance_exercices').insert(lignes) : {},
+    charges.length ? sb.from('charges_salle').upsert(charges) : {},
+  ]);
+  if (res[0].error) return erreur(res[0].error);       // l'historique compte ; la mémoire des charges est secondaire
+
+  await charger(uid);
+  const msgs = ['Séance enregistrée ✅ Tes charges sont mémorisées.'];
+  const prochaines = [...parExo.values()].filter(e => faits[e.famille] && e.charge).map(e => ({ ex: EXOS[e.exoId], c: chargePour(EXOS[e.exoId]) }))
+    .filter(({ c }, k, tous) => c.derniere != null && c.poids > c.derniere).slice(0, 3);
+  if (prochaines.length) msgs.push(`La prochaine fois, on essaie : ${prochaines.map(({ ex, c }) => `${ex.nom} ${kg(c.poids)} kg`).join(', ')}.`);
+  if (ressenti === 'dur') msgs.push('On garde ou on allège les charges la prochaine fois.');
+  $('fin-msg').textContent = msgs.join(' ');
+  $('fin-ressenti').hidden = true;
+  $('fin-accueil').hidden = false;
+}
+
 async function enregistrer(ressenti) {
   if (bloque()) return;
+  if (s.type === 'salle') return enregistrerSalle(ressenti);
   if (s.type === 'course') return enregistrerCourse(ressenti);
   document.querySelectorAll('[data-ressenti]').forEach(b => b.disabled = true);
   const uid = etat.uid;

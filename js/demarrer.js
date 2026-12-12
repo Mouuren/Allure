@@ -10,7 +10,7 @@ const TYPES = {
   renfo:  { nom: 'Renforcement', lieu: 'Maison' },
   cardio: { nom: 'Cardio', lieu: 'Maison' },
   course: { nom: 'Course / marche rapide', lieu: 'Extérieur' },
-  salle:  { nom: 'Salle de sport', lieu: 'Salle', bientot: true },
+  salle:  { nom: 'Salle de sport', lieu: 'Salle' },
 };
 const MAISON = ['renfo', 'cardio'];
 
@@ -162,6 +162,12 @@ $('dem-go').onclick = async () => {
       progression: etat.progression, age: etat.profil.age, montre: choix.montre,
       derniere: etat.seances.find(x => x.type === 'course' && x.distance_km && x.duree_reelle_min),
       conseils: etat.profil.conseils_actifs,
+    });
+  }
+  if (choix.type === 'salle') {
+    return preparerSeance({
+      type: 'salle', duree: choix.duree, niveau: etat.profil.niveau, objectifs: etat.semaine.objectifs,
+      conseils: etat.profil.conseils_actifs && (etat.seances.length < 12 || Math.random() < 0.3),
     });
   }
   const sel = MAISON.includes(choix.type) ? etat.materiel.filter(m => choix.materiel.has(m.id)) : [];

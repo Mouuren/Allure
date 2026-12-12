@@ -42,7 +42,9 @@ const NOMS = {
 // Étape de séance ({famille, variante} ou {nom}) → { a, b, approx } ou null
 export function imagesPour(etape) {
   let id, approx = false;
-  if (etape.famille != null) {
+  if (etape.image) {
+    id = etape.image;
+  } else if (etape.famille != null) {
     const m = MAP[`${etape.famille}.${etape.variante}`];
     if (!m) return null;
     id = m[0]; approx = !!m[1];

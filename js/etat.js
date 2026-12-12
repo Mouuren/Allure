@@ -3,7 +3,7 @@ import { sb, lundi } from './supabase.js';
 // Données de l'utilisateur chargées en mémoire
 export const etat = {
   uid: null, profil: null, semaine: null, materiel: [], progression: {},
-  seances: [], exos: [], semaines: [], tests: [], defis: [], demo: false,
+  seances: [], exos: [], semaines: [], tests: [], defis: [], charges: [], demo: false,
 };
 
 // En mode démo, rien n'est écrit dans la base
@@ -15,7 +15,7 @@ export function bloque() {
 export async function charger(uid) {
   etat.uid = uid;
   const depuis = new Date(Date.now() - 200 * 86400000).toISOString();
-  const [p, s, m, pr, se, sem, te, de] = await Promise.all([
+  const [p, s, m, pr, se, sem, te, de, ch] = await Promise.all([
     sb.from('profils').select('*').eq('id', uid).maybeSingle(),
     sb.from('semaines').select('*').eq('user_id', uid).eq('debut', lundi()).maybeSingle(),
     sb.from('materiel').select('*').eq('user_id', uid).order('id'),
@@ -25,6 +25,7 @@ export async function charger(uid) {
     sb.from('semaines').select('debut, objectifs, nb_seances, duree_min').eq('user_id', uid),
     sb.from('mini_tests').select('*').eq('user_id', uid).order('fait_le'),
     sb.from('defis').select('*').eq('user_id', uid).order('id'),
+    sb.from('charges_salle').select('*').eq('user_id', uid),
   ]);
   etat.profil = p.data;
   etat.semaine = s.data;
@@ -34,6 +35,7 @@ export async function charger(uid) {
   etat.semaines = sem.data ?? [];
   etat.tests = te.data ?? [];
   etat.defis = de.data ?? [];
+  etat.charges = ch.data ?? [];
 
   const ids = etat.seances.map(x => x.id);
   etat.exos = ids.length

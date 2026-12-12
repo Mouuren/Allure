@@ -2,6 +2,7 @@ import { sb } from './supabase.js';
 import { montrer, $, esc, aller } from './ui.js';
 import { etat, charger, bloque } from './etat.js';
 import { FAMILLES } from './exercices.js';
+import { nomSalle } from './salle.js';
 import { CATALOGUE } from './materiel.js';
 import { OBJECTIFS } from './objectifs.js';
 import { lancerOnboarding } from './onboarding.js';
@@ -21,7 +22,7 @@ export function afficherHistorique() {
   montrer('historique');
   const exos = {};
   for (const e of etat.exos) (exos[e.seance_id] ??= []).push(e);
-  const nomExo = k => { const [f, v] = k.split('.'); return FAMILLES[f]?.variantes[v]?.nom ?? k; };
+  const nomExo = k => { if (k.startsWith('salle.')) return nomSalle(k) ?? k; const [f, v] = k.split('.'); return FAMILLES[f]?.variantes[v]?.nom ?? k; };
 
   $('hist').innerHTML = entete('Historique') + (etat.seances.map(s => {
     const liste = exos[s.id] ?? [];

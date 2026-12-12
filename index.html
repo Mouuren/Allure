@@ -243,6 +243,12 @@
       <h2 id="se-nom"></h2>
       <div id="se-valeur" class="valeur"></div>
       <p id="se-unite" class="aide"></p>
+      <div id="se-charge" class="charge" hidden>
+        <button type="button" id="se-ch-moins" aria-label="Moins lourd">−</button>
+        <label><input id="se-ch-val" type="text" inputmode="decimal" aria-label="Charge en kg"><span>kg</span></label>
+        <button type="button" id="se-ch-plus" aria-label="Plus lourd">+</button>
+      </div>
+      <p id="se-ch-aide" class="aide" hidden></p>
       <p id="se-conseil" class="conseil"></p>
     </div>
     <p id="se-suivant" class="aide centre"></p>
@@ -250,6 +256,7 @@
     <div class="nav">
       <button id="se-passer" class="btn secondaire"></button>
       <button id="se-trop-dur" class="btn secondaire">Trop dur</button>
+      <button id="se-indispo" class="btn secondaire" hidden>Indisponible</button>
     </div>
   </section>
 

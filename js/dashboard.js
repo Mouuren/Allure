@@ -2,6 +2,7 @@ import { montrer, $, esc, aller } from './ui.js';
 import { etat } from './etat.js';
 import { OBJECTIFS, evaluer } from './objectifs.js';
 import * as st from './stats.js';
+import { EXOS as EXOS_SALLE, kg as kgSalle } from './salle.js';
 import { dessiner } from './graph.js';
 import { ouvrirDemarrer } from './demarrer.js';
 import { allureTexte } from './course.js';
@@ -9,7 +10,7 @@ import { allureTexte } from './course.js';
 const PERIODES = [[4, '4 semaines'], [13, '3 mois'], [26, '6 mois']];
 const TYPES = { renfo: 'Renfo', cardio: 'Cardio', course: 'Course', salle: 'Salle' };
 const RESSENTI = { facile: 'Facile', correct: 'Correct', dur: 'Dur' };
-let periode = 4, famille = null, decalMois = 0;
+let periode = 4, famille = null, decalMois = 0, exoSalle = null;
 
 const virgule = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const dateLongue = d => new Date(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -115,6 +116,10 @@ export function afficherTableau() {
             <div class="tete"><h4>Niveau d'un exercice</h4><select id="g-fam"></select></div>
             <div id="g-exo"></div>
           </div>
+          <div>
+            <div class="tete"><h4>Charges en salle (kg)</h4><select id="g-salle"></select></div>
+            <div id="g-charge"></div>
+          </div>
           <div><h4>Distance des courses (km)</h4><div id="g-course"></div></div>
           <div><h4>Allure moyenne des courses (min/km)</h4><div id="g-allure"></div></div>
           <div><h4>BPM moyen des courses</h4><div id="g-bpm"></div></div>
@@ -200,6 +205,24 @@ function courbes() {
     type: 'ligne', entier: true, serie: 'Niveau (% de l\'échelle)', unite: '%',
     points: pts.map(p => ({ x: st.jourCourt(p.t), y: p.y, tip: `${p.tip} (niveau ${p.y} %)` })),
     vide: 'Fais une séance de renforcement pour voir ta progression.',
+  });
+
+  // Charges en salle : un exercice à la fois
+  const parId = Object.fromEntries(seances.map(x => [x.id, x]));
+  const lignesSalle = exos.filter(e => e.exercice.startsWith('salle.') && !e.passe && e.poids_kg != null && parId[e.seance_id]);
+  const idsSalle = [...new Set(lignesSalle.map(e => e.exercice.slice(6)))].filter(i => EXOS_SALLE[i]);
+  if (!exoSalle || !idsSalle.includes(exoSalle)) exoSalle = idsSalle[0] ?? null;
+  const selS = $('g-salle');
+  selS.innerHTML = idsSalle.map(i => `<option value="${i}"${i === exoSalle ? ' selected' : ''}>${esc(EXOS_SALLE[i].nom)}</option>`).join('');
+  selS.hidden = !idsSalle.length;
+  selS.onchange = () => { exoSalle = selS.value; courbes(); };
+  const ptsS = lignesSalle.filter(e => e.exercice === `salle.${exoSalle}`)
+    .map(e => ({ t: new Date(parId[e.seance_id].fait_le).getTime(), p: Number(e.poids_kg), e }))
+    .filter(p => p.t >= limite).sort((a, b) => a.t - b.t);
+  dessiner($('g-charge'), {
+    type: 'ligne', serie: 'Charge', unite: 'kg',
+    points: ptsS.map(p => ({ x: st.jourCourt(p.t), y: p.p, tip: `${kgSalle(p.p)} kg · ${p.e.series} × ${p.e.reps}` })),
+    vide: 'Fais une séance de salle pour suivre tes charges.',
   });
 
   const courses = seances.filter(s => s.type === 'course' && s.distance_km && new Date(s.fait_le).getTime() >= limite).reverse();
