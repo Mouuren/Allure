@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Edge Function "rappels" : envoie les notifications push d'Allure.
 // Appelée toutes les 15 minutes par pg_cron (en-tête x-cron-secret), ou par le bouton « Envoyer un test » de l'appli (jeton de l'utilisateur).
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -52,7 +53,7 @@ function dues(cfg, loc, ctx) {
     out.push({ type: 'sommeil', cle: loc.date, titre: 'Il est temps de se coucher 🌙', texte: 'Un bon sommeil, c\'est là que le corps progresse.', url: './' });
 
   if (cfg.bilan?.actif && loc.jour === 7 && dans(loc.minutes, min(cfg.bilan.heure)))
-    out.push({ type: 'bilan', cle: loc.date, titre: 'Ton bilan de la semaine 📊', texte: `${ctx.semaineFaites}/${ctx.semainePrevues} séances cette semaine. Ouvre Allure pour voir où tu en es.`, url: './' });
+    out.push({ type: 'bilan', cle: loc.date, titre: 'Ton bilan de la semaine 📊', texte: `${ctx.semaineFaites}/${ctx.semainePrevues} séances cette semaine. Ouvre Allure pour voir où tu en es.`, url: './?page=bilan' });
 
   return out;
 }
@@ -68,18 +69,20 @@ function enchaine(datesSeances, loc) {
 // ---------- Envoi ----------
 
 async function envoyer(userId, notif) {
-  const { data: abos } = await admin.from('push_abonnements').select('id, endpoint, p256dh, auth').eq('user_id', userId);
-  let n = 0;
+  const { data: abos, error } = await admin.from('push_abonnements').select('id, endpoint, p256dh, auth').eq('user_id', userId);
+  const res = { envoyees: 0, abonnes: abos?.length ?? 0, erreurs: [] as string[] };
+  if (error) res.erreurs.push(`lecture des abonnements : ${error.message}`);
   for (const a of abos ?? []) {
     try {
       await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } }, JSON.stringify(notif), { TTL: 3600 });
-      n++;
+      res.envoyees++;
     } catch (e) {
       if (e.statusCode === 404 || e.statusCode === 410) await admin.from('push_abonnements').delete().eq('id', a.id);   // abonnement périmé
-      else console.error('Envoi impossible', a.endpoint.slice(0, 40), e.statusCode, e.body ?? e.message);
+      res.erreurs.push(`${e.statusCode ?? ''} ${e.body ?? e.message}`.trim());
+      console.error('Envoi impossible', a.endpoint.slice(0, 40), e.statusCode, e.body ?? e.message);
     }
   }
-  return n;
+  return res;
 }
 
 async function contexte(userId, cfg, loc) {
@@ -109,8 +112,7 @@ Deno.serve(async (req) => {
     const jeton = (req.headers.get('Authorization') ?? '').replace(/^Bearer /i, '');
     const { data } = await admin.auth.getUser(jeton);
     if (!data?.user) return json({ erreur: 'Non autorisé' }, 401);
-    const n = await envoyer(data.user.id, { titre: 'Allure ✅', texte: 'Les notifications fonctionnent !', url: './', tag: 'test' });
-    return json({ envoyees: n });
+    return json(await envoyer(data.user.id, { titre: 'Allure ✅', texte: 'Les notifications fonctionnent !', url: './', tag: 'test' }));
   }
 
   // Passage du cron : on regarde les rappels dus pour chaque utilisateur
@@ -125,7 +127,7 @@ Deno.serve(async (req) => {
     for (const n of dues(cfg, loc, ctx)) {
       const { error } = await admin.from('rappels_envoyes').insert({ user_id: p.id, type: n.type, cle: n.cle });
       if (error) continue;                                           // déjà envoyé (clé unique) ou erreur
-      total += await envoyer(p.id, { titre: n.titre, texte: n.texte, url: n.url, tag: n.type });
+      total += (await envoyer(p.id, { titre: n.titre, texte: n.texte, url: n.url, tag: n.type })).envoyees;
     }
   }
   await admin.from('rappels_envoyes').delete().lt('envoye_le', new Date(Date.now() - 30 * 86400000).toISOString());

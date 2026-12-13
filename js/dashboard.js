@@ -6,6 +6,7 @@ import { EXOS as EXOS_SALLE, kg as kgSalle } from './salle.js';
 import { dessiner } from './graph.js';
 import { ouvrirDemarrer } from './demarrer.js';
 import { allureTexte } from './course.js';
+import { courbePoids } from './poids.js';
 
 const PERIODES = [[4, '4 semaines'], [13, '3 mois'], [26, '6 mois']];
 const TYPES = { renfo: 'Renfo', cardio: 'Cardio', course: 'Course', salle: 'Salle' };
@@ -123,6 +124,10 @@ export function afficherTableau() {
           <div><h4>Distance des courses (km)</h4><div id="g-course"></div></div>
           <div><h4>Allure moyenne des courses (min/km)</h4><div id="g-allure"></div></div>
           <div><h4>BPM moyen des courses</h4><div id="g-bpm"></div></div>
+          <div>
+            <div class="tete"><h4>Poids (kg)</h4><button class="lien" data-aller="poids">Ajouter une pesée</button></div>
+            <div id="g-poids"></div>
+          </div>
         </div>
       </div>
 
@@ -237,6 +242,7 @@ function courbes() {
     points: courses.filter(allureDe).map(s => { const a = allureDe(s); return { x: st.jourCourt(new Date(s.fait_le).getTime()), y: Math.round(a * 100) / 100, tip: `${allureTexte(a)} min/km sur ${virgule(Number(s.distance_km))} km` }; }),
     vide: 'Ton allure apparaîtra après tes premières courses.',
   });
+  courbePoids($('g-poids'), periode);
   dessiner($('g-bpm'), {
     type: 'ligne', entier: true, serie: 'BPM moyen', unite: 'bpm',
     points: courses.filter(s => s.bpm_moyen).map(s => ({ x: st.jourCourt(new Date(s.fait_le).getTime()), y: s.bpm_moyen, tip: `${s.bpm_moyen} bpm moy.${s.bpm_max ? ' · max ' + s.bpm_max : ''}` })),

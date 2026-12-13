@@ -1,6 +1,7 @@
 import { sb } from './supabase.js';
 import { montrer, $, toast } from './ui.js';
 import { etat, charger, bloque } from './etat.js';
+import { ecrireSeance } from './hors-ligne.js';
 import { htmlImage } from './images.js';
 import { genererCourse, progresserCourse, fcMax, allureTexte, allureNombre } from './course.js';
 import { FAMILLES } from './exercices.js';
@@ -271,6 +272,8 @@ function finCourse() {
 const nombre = id => parseFloat($(id).value.replace(',', '.'));
 // Distance et allure sont indépendantes : avec des pauses, l'allure de la montre n'est pas durée ÷ distance
 
+const MSG_HL = nom => `${nom} enregistrée hors ligne ✅ Elle sera envoyée dès que tu retrouves du réseau.`;
+
 async function enregistrerCourse(ressenti) {
   const duree = nombre('fc-duree'), dist = nombre('fc-dist');
   const entier = id => parseInt($(id).value) || null;
@@ -286,17 +289,12 @@ async function enregistrerCourse(ressenti) {
   };
   const allure = allureNombre($('fc-allure').value);
   const extra = { avec_montre: s.montre, effort: entier('fc-effort'), denivele_m: entier('fc-deniv'), allure_min_km: allure > 0 ? allure : null };
-  let { error } = await sb.from('seances').insert({ ...ligne, ...extra });
-  if (error && /column|schema/i.test(error.message)) ({ error } = await sb.from('seances').insert(ligne));   // colonnes facultatives pas encore créées
-  if (error) return erreur(error);
-
   const prev = etat.progression.course;
   const p = progresserCourse({ palier: s.palier, compteur: prev?.variante === s.palier ? prev.reps_cible : 0, ressenti, bpmMoyen, bpmMax, fc });
-  const { error: e2 } = await sb.from('progression_exercices').upsert({ user_id: etat.uid, famille: 'course', variante: p.palier, reps_cible: p.compteur, maj_le: new Date().toISOString() });
-  if (e2) return erreur(e2);
-
-  await charger(etat.uid);
-  const msgs = ['Sortie enregistrée ✅'];
+  const r = await ecrireSeance({ seance: ligne, extra, progs: [{ user_id: etat.uid, famille: 'course', variante: p.palier, reps_cible: p.compteur, maj_le: new Date().toISOString() }] });
+  if (r.error) return erreur(r.error);
+  if (!r.hors_ligne) await charger(etat.uid);
+  const msgs = [r.hors_ligne ? MSG_HL('Sortie') : 'Sortie enregistrée ✅'];
   if (dist > 0) msgs.push(`${String(dist).replace('.', ',')} km${allure > 0 ? ' à ' + allureTexte(allure) + ' min/km' : ''}.`);
   if (bpmMax && bpmMax > fc) msgs.push(`Ton BPM max (${bpmMax}) dépasse ta FC max théorique (${fc}) : ralentis la prochaine fois.`);
   msgs.push(p.msg);
@@ -309,11 +307,6 @@ async function enregistrerCourse(ressenti) {
 async function enregistrerSalle(ressenti) {
   const uid = etat.uid;
   document.querySelectorAll('[data-ressenti]').forEach(b => b.disabled = true);
-  const { data: seance, error } = await sb.from('seances')
-    .insert({ user_id: uid, type: 'salle', duree_prevue_min: s.duree, duree_reelle_min: minutesFaites, ressenti, materiel_utilise: [] })
-    .select('id').single();
-  if (error) return erreur(error);
-
   // Un enregistrement par exercice : nombre de séries faites et dernière charge utilisée
   const parExo = new Map();
   for (const e of s.etapes) if (e.phase === 'travail' && e.salle) parExo.set(e.exoId, e);   // la dernière étape porte la charge finale
@@ -321,17 +314,16 @@ async function enregistrerSalle(ressenti) {
   const maintenant = new Date().toISOString();
   for (const e of parExo.values()) {
     const fait = faits[e.famille] ?? 0;
-    lignes.push({ user_id: uid, seance_id: seance.id, exercice: e.famille, series: fait, reps: e.valeur, duree_s: null, poids_kg: e.charge ? e.poids : null, passe: !fait });
+    lignes.push({ user_id: uid, exercice: e.famille, series: fait, reps: e.valeur, duree_s: null, poids_kg: e.charge ? e.poids : null, passe: !fait });
     if (fait && e.charge) charges.push({ user_id: uid, exercice: e.famille, poids_kg: e.poids, maj_le: maintenant });
   }
-  const res = await Promise.all([
-    lignes.length ? sb.from('seance_exercices').insert(lignes) : {},
-    charges.length ? sb.from('charges_salle').upsert(charges) : {},
-  ]);
-  if (res[0].error) return erreur(res[0].error);       // l'historique compte ; la mémoire des charges est secondaire
-
-  await charger(uid);
-  const msgs = ['Séance enregistrée ✅ Tes charges sont mémorisées.'];
+  const r = await ecrireSeance({
+    seance: { user_id: uid, type: 'salle', duree_prevue_min: s.duree, duree_reelle_min: minutesFaites, ressenti, materiel_utilise: [] },
+    exos: lignes, charges,
+  });
+  if (r.error) return erreur(r.error);
+  if (!r.hors_ligne) await charger(uid);
+  const msgs = [r.hors_ligne ? MSG_HL('Séance') : 'Séance enregistrée ✅ Tes charges sont mémorisées.'];
   const prochaines = [...parExo.values()].filter(e => faits[e.famille] && e.charge).map(e => ({ ex: EXOS[e.exoId], c: chargePour(EXOS[e.exoId]) }))
     .filter(({ c }, k, tous) => c.derniere != null && c.poids > c.derniere).slice(0, 3);
   if (prochaines.length) msgs.push(`La prochaine fois, on essaie : ${prochaines.map(({ ex, c }) => `${ex.nom} ${kg(c.poids)} kg`).join(', ')}.`);
@@ -342,16 +334,11 @@ async function enregistrerSalle(ressenti) {
 }
 
 async function enregistrer(ressenti) {
-  if (bloque()) return;
+  if (bloque(false)) return;
   if (s.type === 'salle') return enregistrerSalle(ressenti);
   if (s.type === 'course') return enregistrerCourse(ressenti);
   document.querySelectorAll('[data-ressenti]').forEach(b => b.disabled = true);
   const uid = etat.uid;
-
-  const { data: seance, error } = await sb.from('seances')
-    .insert({ user_id: uid, type: s.type, duree_prevue_min: s.duree, duree_reelle_min: minutesFaites, ressenti, materiel_utilise: params.materiel })
-    .select('id').single();
-  if (error) return erreur(error);
 
   // État final de chaque exercice (variante éventuellement baissée en cours de séance)
   const finales = {};
@@ -359,7 +346,7 @@ async function enregistrer(ressenti) {
   const exos = Object.values(finales);
 
   const lignes = exos.map(e => ({
-    user_id: uid, seance_id: seance.id,
+    user_id: uid,
     exercice: `${e.famille}.${e.variante}`,
     series: faits[e.famille] ?? 0,
     reps: e.mode === 'reps' ? e.valeur : null,
@@ -379,15 +366,13 @@ async function enregistrer(ressenti) {
   if (exos.some(e => FAMILLES[e.famille].groupe === 'cardio'))
     progs.push({ user_id: uid, famille: 'cardio_intervalle', variante: 0, reps_cible: progresserCardio(s.travailCardio, ressenti), maj_le: maintenant });
 
-  const res = await Promise.all([
-    lignes.length ? sb.from('seance_exercices').insert(lignes) : {},
-    progs.length ? sb.from('progression_exercices').upsert(progs) : {},
-  ]);
-  const err = res.find(r => r.error)?.error;
-  if (err) return erreur(err);
-
-  await charger(uid);
-  const msgs = ['Séance enregistrée ✅'];
+  const r = await ecrireSeance({
+    seance: { user_id: uid, type: s.type, duree_prevue_min: s.duree, duree_reelle_min: minutesFaites, ressenti, materiel_utilise: params.materiel },
+    exos: lignes, progs,
+  });
+  if (r.error) return erreur(r.error);
+  if (!r.hors_ligne) await charger(uid);
+  const msgs = [r.hors_ligne ? MSG_HL('Séance') : 'Séance enregistrée ✅'];
   if (ressenti === 'facile') msgs.push('On augmente un peu la prochaine fois.');
   if (ressenti === 'dur') msgs.push('On allège la prochaine fois.');
   if (plafonds.size) msgs.push(`Tu arrives au bout de ce que permettent tes haltères de ${[...plafonds].join(' / ')} kg : des plus lourds deviendraient utiles.`);

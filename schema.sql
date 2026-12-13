@@ -162,3 +162,26 @@ create table if not exists rappels_envoyes (
   primary key (user_id, type, cle)
 );
 alter table rappels_envoyes enable row level security;   -- aucune règle : seul le serveur (fonction « rappels ») y accède
+
+-- ===== Droits du serveur (fonction « rappels ») =====
+-- service_role est la clé réservée au serveur : elle n'est jamais dans le code du site.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
+
+-- ===== Suivi du poids =====
+create table if not exists poids (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  mesure_le date not null default current_date,
+  kg numeric(5,1) not null check (kg between 20 and 400),
+  unique (user_id, mesure_le)
+);
+alter table poids enable row level security;
+drop policy if exists "own" on poids;
+create policy "own" on poids for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update, delete on poids to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant all on poids to service_role;

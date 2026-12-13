@@ -1,5 +1,5 @@
 import { sb } from './supabase.js';
-import { montrer, $ } from './ui.js';
+import { montrer, $, aller } from './ui.js';
 import { etat } from './etat.js';
 import { FAMILLES } from './exercices.js';
 import { CATALOGUE, ICONES } from './materiel.js';
@@ -100,6 +100,7 @@ async function groupesRecents() {
 // --- Événements ---
 
 $('dem-retour').onclick = () => afficherAccueil();
+$('dem-minuteur').onclick = () => aller('minuteur');
 
 $('dem-types').onclick = e => {
   const b = e.target.closest('[data-type]');

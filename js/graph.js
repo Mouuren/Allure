@@ -16,15 +16,18 @@ export function dessiner(el, cfg) {
   if (!points.length) { el.innerHTML = `<p class="vide">${vide}</p>`; return; }
 
   const vals = points.map(p => p.y).concat(ref ? ref.map(r => r?.y) : []).filter(v => v != null);
-  const pas = joli(Math.max(...vals, 1), entier);
-  const max = Math.max(pas, Math.ceil(Math.max(...vals, 1) / pas) * pas);
+  // zoom : l'axe ne part pas de 0 (utile pour le poids, qui varie peu)
+  const vmax = Math.max(...vals, 1), vmin = cfg.zoom ? Math.min(...vals) : 0;
+  const pas = joli(cfg.zoom ? Math.max(vmax - vmin, 1) : vmax, entier);
+  const bas = cfg.zoom ? Math.floor(vmin / pas) * pas : 0;
+  const max = cfg.zoom ? Math.max(bas + pas, Math.ceil(vmax / pas) * pas) : Math.max(pas, Math.ceil(vmax / pas) * pas);
   const n = points.length, iw = W - M.g - M.d, ih = H - M.h - M.b;
   const band = iw / n;
   const px = i => type === 'barres' ? M.g + band * (i + .5) : M.g + (n === 1 ? iw / 2 : iw * i / (n - 1));
-  const py = v => M.h + ih - v / max * ih;
+  const py = v => M.h + ih - (v - bas) / (max - bas) * ih;
 
   let svg = '';
-  for (let v = 0; v <= max + 1e-9; v += pas) {
+  for (let v = bas; v <= max + 1e-9; v += pas) {
     svg += `<line class="gr" x1="${M.g}" x2="${W - M.d}" y1="${py(v)}" y2="${py(v)}"/>`
       + `<text class="ax" x="${M.g - 8}" y="${py(v) + 4}" text-anchor="end">${nb(v)}</text>`;
   }

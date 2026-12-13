@@ -4,18 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Allure</title>
-  <meta name="theme-color" content="#0d0e11">
+  <meta name="theme-color" content="#F2F4F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0B0D12" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,600;0,700;1,700&display=swap" rel="stylesheet">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Allure">
   <link rel="stylesheet" href="css/style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script>try { var t = localStorage.getItem("allure-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 </head>
 <body>
 <aside id="menu" aria-label="Navigation">
@@ -25,6 +27,9 @@
     <button data-nav="tableau"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="lib-pc">Tableau de bord</span><span class="lib-mob">Stats</span></button>
     <button data-nav="entrainement"><svg viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg><span class="lib-pc">Entraînement</span><span class="lib-mob">Séance</span></button>
     <button data-nav="historique" class="solo-pc"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Historique</span></button>
+    <button data-nav="bilan" class="solo-pc"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Bilan</span></button>
+    <button data-nav="poids" class="solo-pc"><svg viewBox="0 0 24 24"><path d="M5 6h14l2 14H3z"/><path d="M9 6a3 3 0 0 1 6 0M12 13l2-2"/></svg><span>Poids</span></button>
+    <button data-nav="minuteur" class="solo-pc"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span>Minuteur</span></button>
     <button data-nav="defis"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Défis</span></button>
     <button data-nav="parametres"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span class="lib-pc">Paramètres</span><span class="lib-mob">Réglages</span></button>
   </nav>
@@ -125,44 +130,50 @@
 
   <!-- Accueil -->
   <section id="accueil" hidden>
-    <header class="entete">
-      <h1 id="salut"></h1>
-      <span id="serie" class="serie"></span>
-    </header>
+    <header class="acc-tete"><span class="acc-logo">Allure</span><span id="serie" class="serie"></span></header>
+    <h1 id="salut"></h1>
+    <p id="acc-sous" class="acc-sous"></p>
 
-    <div class="bloc">
-      <h3>Cette semaine · <span id="compteur-seances"></span></h3>
-      <ul id="obj-semaine"></ul>
+    <div class="bande" id="acc-bande" aria-label="Ta semaine"></div>
+    <p id="compteur-seances" class="aide"></p>
+
+    <button class="action-jour" id="btn-demarrer">
+      <span><small>Séance du jour</small><b id="prop-titre"></b></span>
+      <span class="rond"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </button>
+    <button class="lien souligne" id="btn-autre">Choisir une autre séance</button>
+    <p id="prop-seance" class="aide centre"></p>
+
+    <div class="sec">
+      <h2>Tes objectifs de la semaine</h2>
+      <ul id="obj-semaine" class="objs"></ul>
       <p id="obj-conseil" class="aide"></p>
     </div>
+
+    <div class="bloc defi-acc">
+      <div class="tete"><h3>Défi en cours</h3><button class="lien" data-aller="defis">Tout voir</button></div>
+      <div id="acc-defis"></div>
+    </div>
+
+    <button class="bloc carte-bilan" id="carte-bilan" data-aller="bilan"><span><b>Bilan de la semaine</b><small id="bilan-sous">Séances, objectifs et conseils</small></span><svg viewBox="0 0 24 24" aria-hidden="true" class="fleche"><path d="M9 6l6 6-6 6"/></svg></button>
 
     <div class="bloc citation">
       <p id="citation"></p>
       <p id="conseil-jour" class="aide"></p>
     </div>
 
-    <nav class="boutons">
-      <button class="btn grand" id="btn-demarrer">Démarrer</button>
-      <button class="btn secondaire" data-page="semaine">Ma semaine</button>
-    </nav>
-    <p id="prop-seance" class="aide centre"></p>
-
     <div class="bloc"><h3>Ce mois-ci</h3><div id="acc-cal"></div></div>
 
-    <div class="bloc">
-      <div class="tete"><h3>Défis</h3><button class="lien" data-aller="defis">Tout voir →</button></div>
-      <div id="acc-defis"></div>
-    </div>
-
     <div class="bloc" id="acc-etir">
-      <h3>Étirements &amp; récupération</h3>
+      <h3>Étirements et récupération</h3>
       <p class="aide" id="etir-msg"></p>
       <div class="etir-btns">
-        <button class="btn secondaire" id="etir-apres"><b>Après la séance</b><span>5 min · 5 étirements</span></button>
-        <button class="btn secondaire" id="etir-repos"><b>Jour de repos</b><span>9 min · 8 étirements</span></button>
+        <button class="btn secondaire" id="etir-apres"><b>Après la séance</b><span>5 min, 5 étirements</span></button>
+        <button class="btn secondaire" id="etir-repos"><b>Jour de repos</b><span>9 min, 8 étirements</span></button>
       </div>
     </div>
 
+    <button class="lien" data-page="semaine">Modifier ma semaine</button>
     <button id="btn-deco" class="lien">Se déconnecter</button>
   </section>
 
@@ -173,6 +184,9 @@
   </section>
   <section id="historique" hidden><div id="hist"></div></section>
   <section id="defis" hidden><div id="df"></div></section>
+  <section id="bilan" hidden><div id="bi"></div></section>
+  <section id="poids" hidden><div id="po"></div></section>
+  <section id="minuteur" hidden><div id="mn"></div></section>
   <section id="minitest" hidden><div id="mt"></div></section>
   <section id="parametres" hidden><div id="pa"></div></section>
 
@@ -213,6 +227,7 @@
     </div>
 
     <button id="dem-go" class="btn grand bas">Voir ma séance</button>
+    <button class="lien souligne" id="dem-minuteur">Ouvrir le minuteur libre</button>
   </section>
 
   <!-- Aperçu -->

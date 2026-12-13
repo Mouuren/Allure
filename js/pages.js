@@ -1,6 +1,6 @@
 import { sb } from './supabase.js';
 import { montrer, $, esc, aller } from './ui.js';
-import { etat, charger, bloque } from './etat.js';
+import { etat, charger, bloque, effacerSnapshot } from './etat.js';
 import { FAMILLES } from './exercices.js';
 import { nomSalle } from './salle.js';
 import { htmlRappels, brancherRappels } from './rappels.js';
@@ -122,6 +122,12 @@ export function afficherMiniTest() {
 
 // ---------- Paramètres ----------
 
+const themeActuel = () => { try { return localStorage.getItem('allure-theme') || 'auto'; } catch { return 'auto'; } };
+function appliquerTheme(t) {
+  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  try { t === 'auto' ? localStorage.removeItem('allure-theme') : localStorage.setItem('allure-theme', t); } catch {}
+}
+
 export function afficherParametres() {
   montrer('parametres');
   const p = etat.profil;
@@ -136,6 +142,14 @@ export function afficherParametres() {
         <label class="ligne-check"><input type="checkbox" id="pa-conseils" ${p.conseils_actifs !== false ? 'checked' : ''}> Afficher les conseils pour débutants</label>
         <button class="btn" type="submit">Enregistrer</button><p class="msg" id="pa-msg"></p>
       </form>
+
+      <div class="carte-tb">
+        <h3>Apparence</h3>
+        <div class="chips" id="pa-theme" role="radiogroup" aria-label="Thème">
+          ${[['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, v]) => `<button type="button" class="chip${themeActuel() === k ? ' actif' : ''}" data-theme="${k}" role="radio" aria-checked="${themeActuel() === k}">${v}</button>`).join('')}
+        </div>
+        <p class="aide petit">Automatique suit le réglage de ton téléphone ou de ton ordinateur.</p>
+      </div>
 
       <div class="carte-tb">
         <h3>Ma semaine</h3>
@@ -163,6 +177,10 @@ export function afficherParametres() {
       </div>
     </div>`;
   brancher($('pa'));
+  document.querySelectorAll('#pa-theme .chip').forEach(b => b.onclick = () => {
+    appliquerTheme(b.dataset.theme);
+    document.querySelectorAll('#pa-theme .chip').forEach(c => { c.classList.toggle('actif', c === b); c.setAttribute('aria-checked', c === b); });
+  });
 
   $('pa-profil').onsubmit = async e => {
     e.preventDefault();
@@ -188,5 +206,5 @@ export function afficherParametres() {
     a.click();
     URL.revokeObjectURL(a.href);
   };
-  $('pa-deco').onclick = async () => { if (etat.demo) return location.search = ''; await sb.auth.signOut(); montrer('auth'); };
+  $('pa-deco').onclick = async () => { if (etat.demo) return location.search = ''; effacerSnapshot(); await sb.auth.signOut(); montrer('auth'); };
 }

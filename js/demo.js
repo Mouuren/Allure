@@ -68,6 +68,7 @@ export function chargerDemo() {
     },
     seances, exos, semaines,
     charges: [],
+    poids: Array.from({ length: 16 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (15 - i) * 7); return { id: 700 + i, mesure_le: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, kg: Math.round((64.4 - i * 0.12 + Math.sin(i * 1.7) * 0.35) * 10) / 10 }; }),
     tests: [
       { fait_le: new Date(maintenant - 70 * J).toISOString(), squats: 18, pompes: 4, gainage_s: 25 },
       { fait_le: new Date(maintenant - 35 * J).toISOString(), squats: 24, pompes: 8, gainage_s: 38 },

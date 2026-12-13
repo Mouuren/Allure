@@ -1,14 +1,18 @@
-const CACHE = 'allure-v14';
+const CACHE = 'allure-v18';
 const FICHIERS = [
   './', 'index.html', 'manifest.json', 'css/style.css',
   'js/app.js', 'js/ui.js', 'js/supabase.js', 'js/objectifs.js', 'js/onboarding.js', 'js/accueil.js', 'js/etat.js', 'js/exercices.js',
   'js/stats.js', 'js/graph.js', 'js/dashboard.js', 'js/pages.js', 'js/menu.js', 'js/demo.js', 'js/images.js', 'js/course.js',
-  'js/generateur.js', 'js/salle.js', 'js/rappels.js', 'js/progression.js', 'js/materiel.js', 'js/demarrer.js', 'js/seance.js',
+  'js/generateur.js', 'js/salle.js', 'js/rappels.js', 'js/bilan.js', 'js/minuteur.js', 'js/poids.js', 'js/partage.js', 'js/hors-ligne.js', 'js/progression.js', 'js/materiel.js', 'js/demarrer.js', 'js/seance.js',
   'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)));
+  e.waitUntil(caches.open(CACHE).then(async c => {
+    await c.addAll(FICHIERS);
+    // Images des exercices : mises en cache pour pouvoir s'entraîner sans réseau
+    try { const l = await (await fetch('img/ex/liste.json', { cache: 'no-cache' })).json(); await Promise.allSettled(l.map(f => c.add('img/ex/' + f))); } catch { /* pas grave : elles se cacheront à la première vue */ }
+  }));
   self.skipWaiting();
 });
 
@@ -23,7 +27,7 @@ self.addEventListener('fetch', e => {
   e.respondWith(
     fetch(...(new URL(e.request.url).origin === location.origin ? [e.request.url, { cache: 'no-cache' }] : [e.request]))   // contourne le cache HTTP de GitHub Pages
       .then(rep => { const copie = rep.clone(); caches.open(CACHE).then(c => c.put(e.request, copie)); return rep; })
-      .catch(() => caches.match(e.request))
+      .catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
 });
 
@@ -42,6 +46,7 @@ self.addEventListener('notificationclick', e => {
   const url = new URL(e.notification.data?.url ?? './', self.registration.scope).href;
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(liste => {
     const ouverte = liste.find(c => c.url.startsWith(self.registration.scope));
-    return ouverte ? ouverte.focus() : clients.openWindow(url);
+    if (!ouverte) return clients.openWindow(url);
+    return ouverte.focus().then(c => c.navigate(url)).catch(() => ouverte);
   }));
 });

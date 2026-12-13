@@ -41,34 +41,67 @@ function serie(seances) {
   return Math.round((auj - debut) / J) + 1;
 }
 
+import { bilanEnAvant, calculerBilan } from './bilan.js';
+
+const NOMS = { renfo: 'Renfo', cardio: 'Cardio', course: 'Course', salle: 'Salle' };
+const TITRES = { renfo: 'Renforcement', cardio: 'Cardio à la maison', course: 'Course', salle: 'Salle de sport' };
+const JOURS7 = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const JOURS_LONGS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const COCHE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const STATUT = { ok: 'Atteint', juste: 'En bonne voie', retard: 'À rattraper' };
+
 export function afficherAccueil() {
   if (grandEcran()) return aller('tableau');     // sur PC, l'accueil est le tableau de bord
   const { profil, semaine, seances } = etat;
   montrer('accueil');
+  const auj = new Date();
 
-  $('salut').textContent = `Salut ${profil.prenom} !`;
-  $('serie').textContent = `🔥 ${serie(seances)} j`;
+  $('salut').textContent = `Salut ${profil.prenom}.`;
+  const n = serie(seances);
+  $('serie').innerHTML = `<b>${n}</b><span>jour${n > 1 ? 's' : ''}<br>d'affilée</span>`;
+  $('serie').hidden = n === 0;
 
   const lun = new Date(lundi() + 'T00:00').getTime();
   const faites = seances.filter(s => new Date(s.fait_le).getTime() >= lun).length;
-  $('compteur-seances').textContent = `${faites}/${semaine.nb_seances} séances`;
+  const reste = Math.max(0, semaine.nb_seances - faites);
+  $('acc-sous').textContent = `${JOURS_LONGS[auj.getDay()][0].toUpperCase() + JOURS_LONGS[auj.getDay()].slice(1)} ${auj.getDate()} ${MOIS[auj.getMonth()]}. ` +
+    (reste ? `${reste} séance${reste > 1 ? 's' : ''} à faire cette semaine.` : 'Objectif de la semaine atteint.');
 
+  // Bande de la semaine : séances faites, aujourd'hui, jours à venir
+  const bilan = calculerBilan(etat, lun);
+  const idxAuj = (auj.getDay() + 6) % 7;
+  $('acc-bande').innerHTML = bilan.jours.map((j, i) => {
+    const fait = j.seances.length > 0;
+    const rond = fait ? `<span class="rond fait">${COCHE}</span>`
+      : i === idxAuj ? '<span class="rond ici">ici</span>' : '<span class="rond vide"></span>';
+    return `<div class="jour">${JOURS7[i]}${rond}<small>${fait ? NOMS[j.seances[0].type] ?? '' : ''}</small></div>`;
+  }).join('');
+  $('compteur-seances').textContent = `${faites} séance${faites > 1 ? 's' : ''} faite${faites > 1 ? 's' : ''} sur ${semaine.nb_seances} prévue${semaine.nb_seances > 1 ? 's' : ''}.`;
+
+  const prochain = seances[0]?.type === 'renfo' ? 'cardio' : 'renfo';
+  $('prop-titre').textContent = `${TITRES[prochain]}, ${semaine.duree_min} min`;
+  $('prop-seance').textContent = faites >= semaine.nb_seances ? 'Objectif atteint : une séance bonus ?' : '';
+
+  // Objectifs : une barre par objectif, avec son état en toutes lettres
   const ev = evaluer(semaine.objectifs, semaine.nb_seances, semaine.duree_min);
-  $('obj-semaine').innerHTML = semaine.objectifs.map(o => `<li>${ev.icone} ${OBJECTIFS[o].label}</li>`).join('');
+  $('obj-semaine').innerHTML = bilan.objectifs.map(o => o.pct === null
+    ? `<li><div class="objs-ligne"><span>${o.label}</span><em>Non mesuré</em></div></li>`
+    : `<li><div class="objs-ligne"><span>${o.label}</span><b>${o.pct} %</b></div>
+       <div class="barre-prog" role="meter" aria-valuenow="${o.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${o.label}"><i style="width:${o.pct}%"></i></div>
+       <small>${STATUT[o.statut]}</small></li>`).join('');
   $('obj-conseil').textContent = ev.statut === 'ok' ? '' : ev.texte;
 
   const jour = Math.floor(Date.now() / J);
   const faiteAujourdhui = seances.some(s => jourLocal(s.fait_le) === jourLocal(Date.now()));
   $('citation').textContent = `« ${CITATIONS[jour % CITATIONS.length]} »`;
   $('conseil-jour').textContent = faiteAujourdhui
-    ? "Séance faite aujourd'hui 💪 Quelques minutes d'étirements ce soir aideront à récupérer."
+    ? "Séance faite aujourd'hui. Quelques minutes d'étirements ce soir aideront à récupérer."
     : CONSEILS[jour % CONSEILS.length];
 
-  const prochain = seances[0]?.type === 'renfo' ? 'cardio' : 'renfo';
-  $('prop-seance').textContent = faites >= semaine.nb_seances
-    ? 'Objectif de la semaine atteint : une séance bonus ?'
-    : `Séance conseillée : ${prochain === 'cardio' ? 'cardio à la maison' : 'renforcement'} · ${semaine.duree_min} min`;
-
+  const avant = bilanEnAvant();
+  $('carte-bilan').classList.toggle('en-avant', avant);
+  $('bilan-sous').textContent = avant ? 'Ton bilan est prêt : voir où tu en es' : 'Séances, objectifs et conseils';
   calendrier($('acc-cal'));
   dessinerDefis($('acc-defis'));
   $('etir-msg').textContent = faiteAujourdhui
@@ -83,5 +116,6 @@ $('etir-apres').onclick = () => lancerRoutine(APRES, 45);
 $('etir-repos').onclick = () => lancerRoutine(ETIREMENTS, 70);
 
 $('btn-demarrer').onclick = () => ouvrirDemarrer();
+$('btn-autre').onclick = () => ouvrirDemarrer();
 document.querySelectorAll('#accueil [data-page=semaine]').forEach(b => b.onclick = () => aller('semaine'));
 document.querySelectorAll('#accueil [data-aller]').forEach(b => b.onclick = () => aller(b.dataset.aller));

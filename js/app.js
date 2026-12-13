@@ -1,6 +1,7 @@
 import { sb } from './supabase.js';
-import { montrer, $ } from './ui.js';
-import { etat, charger } from './etat.js';
+import { montrer, $, aller } from './ui.js';
+import { etat, charger, restaurerSnapshot, effacerSnapshot } from './etat.js';
+import { synchroniser, majBandeau } from './hors-ligne.js';
 import { lancerOnboarding } from './onboarding.js';
 import { afficherAccueil } from './accueil.js';
 import './menu.js';
@@ -9,15 +10,25 @@ import { chargerDemo } from './demo.js';
 const DEMO = new URLSearchParams(location.search).has('demo');
 
 async function demarrer() {
-  if (DEMO) { chargerDemo(); $('bandeau-demo').hidden = false; return afficherAccueil(); }
-  const { data: { session } } = await sb.auth.getSession();
+  const page = new URLSearchParams(location.search).get('page');
+  if (DEMO) { chargerDemo(); $('bandeau-demo').hidden = false; afficherAccueil(); return page === 'bilan' && aller('bilan'); }
+  let session = null;
+  try { ({ data: { session } } = await sb.auth.getSession()); } catch { /* réseau coupé */ }
+  // Hors ligne, la session peut ne pas pouvoir se renouveler : on ouvre avec les dernières données connues
+  if (!session && !navigator.onLine && restaurerSnapshot()) { majBandeau(); afficherAccueil(); if (page === 'bilan') aller('bilan'); return; }
   if (!session) return montrer('auth');
 
-  await charger(session.user.id);
+  try { await charger(session.user.id); }
+  catch {
+    if (restaurerSnapshot()) { majBandeau(); afficherAccueil(); if (page === 'bilan') aller('bilan'); return; }
+    $('auth-msg').textContent = 'Connexion impossible : vérifie ta connexion internet.'; return montrer('auth');
+  }
   if (!etat.profil) return lancerOnboarding(etat.uid, null, demarrer);
   // Nouvelle semaine → on redemande objectifs et disponibilité
   if (!etat.semaine) return lancerOnboarding(etat.uid, etat.profil, demarrer);
+  synchroniser();
   afficherAccueil();
+  if (page === 'bilan') aller('bilan');
 }
 
 // --- Connexion / inscription ---
@@ -63,7 +74,7 @@ $('form-auth').onsubmit = async e => {
 };
 
 $('btn-deco').onclick = async () => {
-  if (DEMO) return (location.search = ''); await sb.auth.signOut(); montrer('auth'); };
+  if (DEMO) return (location.search = ''); effacerSnapshot(); await sb.auth.signOut(); montrer('auth'); };
 
 // Retour depuis le lien de confirmation du mail : Supabase ouvre la session tout seul
 if (!DEMO) sb.auth.onAuthStateChange(evt => { if (evt === 'SIGNED_IN' && !$('auth').hidden) demarrer(); });
