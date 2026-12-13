@@ -422,7 +422,7 @@ select:focus { border-color: var(--accent); }
 .ex-anim { position: relative; display: block; overflow: hidden; border-radius: 12px; background: #fff; }
 .ex-anim img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ex-anim img + img { position: absolute; inset: 0; opacity: 0; transition: opacity .3s; }
-.ex-anim[data-f="1"] img + img { opacity: 1; }
+.ex-anim[data-f="1"] img:nth-child(2), .ex-anim[data-f="2"] img:nth-child(3) { opacity: 1; }
 .ex-anim.mini { width: 84px; height: 56px; flex: none; }
 .se-img:empty { display: none; }
 .se-img .ex-anim { height: min(30vh, 260px); aspect-ratio: 3 / 2; margin: 0 auto 14px; border-radius: 16px; }

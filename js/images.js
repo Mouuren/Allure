@@ -1,6 +1,7 @@
 // Images des exercices : Free Exercise DB (github.com/yuhonas/free-exercise-db), domaine public (Unlicense).
-// Chaque exercice a 2 images (départ / fin du mouvement) que l'appli alterne pour montrer le geste.
-// [identifiant, 1] = image indicative : le mouvement est proche mais pas identique.
+// Chaque exercice a 2 images (départ / fin du mouvement), parfois 3, que l'appli alterne pour montrer le geste.
+// [identifiant, 1] = image indicative : le mouvement est proche mais pas identique. Un 3e élément donne le nombre d'images (2 par défaut).
+// Burpee et Jumping_Jacks : images créées pour Allure (pas dans la base d'origine).
 
 const BASE = 'img/ex/';
 
@@ -20,7 +21,8 @@ const MAP = {
   'gainage.0': ['Plank', 1], 'gainage.1': ['Plank'], 'gainage.2': ['Plank', 1],
   'lateral.0': ['Side_Bridge', 1], 'lateral.1': ['Side_Bridge'], 'lateral.2': ['Side_Bridge', 1],
   'crunch.0': ['Crunches'], 'crunch.1': ['Cross-Body_Crunch', 1], 'crunch.2': ['Flat_Bench_Lying_Leg_Raise', 1],
-  'jacks.0': ['Star_Jump', 1], 'jacks.1': ['Star_Jump', 1], 'jacks.2': ['Star_Jump', 1],
+  'jacks.0': ['Jumping_Jacks', 1], 'jacks.1': ['Jumping_Jacks'], 'jacks.2': ['Jumping_Jacks', 1],
+  'burpees.0': ['Burpee', 1, 3], 'burpees.1': ['Burpee', 0, 3], 'burpees.2': ['Burpee', 1, 3],
   'climbers.0': ['Mountain_Climbers'], 'climbers.1': ['Mountain_Climbers'], 'climbers.2': ['Mountain_Climbers', 1],
   'squats_cardio.0': ['Bodyweight_Squat', 1], 'squats_cardio.1': ['Freehand_Jump_Squat'],
   'patineur.0': ['Lateral_Bound', 1], 'patineur.1': ['Lateral_Bound'], 'patineur.2': ['Lateral_Bound', 1],
@@ -39,20 +41,20 @@ const NOMS = {
   'Rouleau de massage sur les cuisses': 'Quadriceps-SMR',
 };
 
-// Étape de séance ({famille, variante} ou {nom}) → { a, b, approx } ou null
+// Étape de séance ({famille, variante} ou {nom}) → { fichiers, approx } ou null
 export function imagesPour(etape) {
-  let id, approx = false;
+  let id, approx = false, n = 2;
   if (etape.image) {
     id = etape.image;
   } else if (etape.famille != null) {
     const m = MAP[`${etape.famille}.${etape.variante}`];
     if (!m) return null;
-    id = m[0]; approx = !!m[1];
+    id = m[0]; approx = !!m[1]; n = m[2] ?? 2;
   } else {
     id = NOMS[etape.nom];
     if (!id) return null;
   }
-  return { a: `${BASE}${id}-0.jpg`, b: `${BASE}${id}-1.jpg`, approx };
+  return { fichiers: Array.from({ length: n }, (_, k) => `${BASE}${id}-${k}.jpg`), approx };
 }
 
 // ---------- Affichage : deux images qui alternent pour montrer le mouvement ----------
@@ -61,10 +63,9 @@ export function htmlImage(etape, classe = '') {
   const im = imagesPour(etape);
   if (!im) return '';
   return `<span class="ex-anim ${classe}" data-f="0"${im.approx ? ' title="Image indicative : mouvement proche"' : ''}>`
-    + `<img src="${im.a}" alt="" loading="lazy" onerror="this.parentNode.remove()">`
-    + `<img src="${im.b}" alt="" loading="lazy" onerror="this.remove()"></span>`;
+    + im.fichiers.map((f, k) => `<img src="${f}" alt="" loading="lazy" onerror="${k ? 'this.remove()' : 'this.parentNode.remove()'}">`).join('') + '</span>';
 }
 
 setInterval(() => {
-  document.querySelectorAll('.ex-anim').forEach(e => { e.dataset.f = e.dataset.f === '0' ? '1' : '0'; });
+  document.querySelectorAll('.ex-anim').forEach(e => { e.dataset.f = (+e.dataset.f + 1) % Math.max(1, e.children.length); });
 }, 900);

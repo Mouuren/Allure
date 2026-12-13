@@ -173,7 +173,7 @@ export function afficherParametres() {
 
       <div class="carte-tb">
         <h3>À propos</h3>
-        <p class="aide petit">Images des exercices : <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener">Free Exercise DB</a>, domaine public (Unlicense). Les images marquées indicatives montrent un mouvement proche.</p>
+        <p class="aide petit">Images des exercices : <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener">Free Exercise DB</a>, domaine public (Unlicense). Les burpees et les jumping jacks ont été créés pour Allure. Les images marquées indicatives montrent un mouvement proche.</p>
       </div>
     </div>`;
   brancher($('pa'));
