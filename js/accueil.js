@@ -114,6 +114,8 @@ export function afficherAccueil() {
 const APRES = ['Étirement des quadriceps', 'Étirement des ischio-jambiers', 'Étirement des fessiers', 'Étirement des mollets', "Posture de l'enfant"];
 $('etir-apres').onclick = () => lancerRoutine(APRES, 45);
 $('etir-repos').onclick = () => lancerRoutine(ETIREMENTS, 70);
+$('etir-apres2').onclick = () => lancerRoutine(APRES, 45);
+$('etir-repos2').onclick = () => lancerRoutine(ETIREMENTS, 70);
 
 $('btn-demarrer').onclick = () => ouvrirDemarrer();
 $('btn-autre').onclick = () => ouvrirDemarrer();
