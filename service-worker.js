@@ -1,4 +1,4 @@
-const CACHE = 'allure-v21';
+const CACHE = 'allure-v22';
 const FICHIERS = [
   './', 'index.html', 'manifest.json', 'css/style.css', 'css/theme.css',
   'ds/1.0/ds.js', 'ds/1.0/tokens.css', 'ds/1.0/base.css', 'ds/1.0/composants.css', 'ds/1.0/icones.svg',
@@ -20,7 +20,7 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(cles => Promise.all(cles.filter(k => k !== CACHE).map(k => caches.delete(k)))));
+  e.waitUntil(caches.keys().then(cles => Promise.all(cles.filter(k => k.startsWith('allure-') && k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
 });
 
