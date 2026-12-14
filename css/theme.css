@@ -1,0 +1,65 @@
+/* Allure : DA « Piste »
+   theme.css : uniquement des variables, chargé APRÈS le socle ds/1.0.
+   Claire, sportive, Barlow Condensed pour les titres, orange pour agir, bleu pour la progression. */
+
+@font-face { font-family: "Barlow"; src: url("polices/barlow-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("polices/barlow-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("polices/barlow-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("polices/barlow-condensed-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("polices/barlow-condensed-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("polices/barlow-condensed-700-italic.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
+
+:root {
+  /* Identité */
+  --accent: #ff5a1f;            /* orange : agir, séances faites */
+  --accent-texte: #12161c;
+  --second: #1f3fd1;            /* bleu : progression, liens, navigation */
+  --second-texte: #ffffff;
+  --police-texte: "Barlow", system-ui, -apple-system, sans-serif;
+  --police-titre: "Barlow Condensed", "Barlow", sans-serif;
+  --graisse-titre: 700;
+  --rayon: 20px;
+  --rayon-champ: 14px;
+  --rayon-bouton: 999px;
+  --interligne: 1.45;
+  --interligne-titre: 1;
+  --carte-ombre: none;          /* Piste : à plat, sans ombre */
+
+  /* Neutres « Piste » (clair) */
+  --fond-base: #f2f4f7;
+  --carte-base: #ffffff;
+  --carte-2-base: #e6eaf0;
+  --texte: #12161c;
+  --doux: #4a5360;
+  --bord: #dce1e8;
+  --verre: rgba(255, 255, 255, .94);
+
+  /* Allure : liens et onglet actif en bleu (progression / navigation) */
+  --onglet-actif-texte: var(--second);
+  --onglet-actif-fond: var(--second-doux);
+
+  /* Noms historiques d'Allure, gardés pour son propre CSS */
+  --bleu: var(--second);
+  --bleu-texte: var(--second);
+  --bleu-doux: var(--second-doux);
+  --bande: var(--second);
+  --bande-texte: #ffffff;
+  --nav-fond: var(--verre);
+  --juste: var(--alerte);
+}
+a { color: var(--second); }
+
+:root[data-theme="sombre"] {
+  --fond-base: #0b0d12;
+  --carte-base: #141824;
+  --carte-2-base: #1c2233;
+  --texte: #f3f5f8;
+  --doux: #9aa3b2;
+  --bord: #252c3d;
+  --second: #3b6fe8;
+  --onglet-actif-texte: #86a9ff;
+  --verre: rgba(20, 24, 36, .94);
+  --bleu-texte: #86a9ff;
+  --bande: #1a2547;
+}
+:root[data-theme="sombre"] a { color: #86a9ff; }

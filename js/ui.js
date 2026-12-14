@@ -20,10 +20,5 @@ export const grandEcran = () => matchMedia('(min-width: 900px)').matches;
 export const routes = {};
 export const aller = (page, ...args) => routes[page]?.(...args);
 
-let minuterieToast;
-export function toast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.hidden = false;
-  clearTimeout(minuterieToast);
-  minuterieToast = setTimeout(() => { t.hidden = true; }, 3500);
-}
+// Messages courts : composant commun du système de design
+export function toast(msg, options) { window.ds.toast(msg, options); }

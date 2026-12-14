@@ -122,11 +122,9 @@ export function afficherMiniTest() {
 
 // ---------- Paramètres ----------
 
-const themeActuel = () => { try { return localStorage.getItem('allure-theme') || 'auto'; } catch { return 'auto'; } };
-function appliquerTheme(t) {
-  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
-  try { t === 'auto' ? localStorage.removeItem('allure-theme') : localStorage.setItem('allure-theme', t); } catch {}
-}
+// Thème : géré par le système de design commun (auto, clair, sombre)
+const themeActuel = () => window.ds.theme.get();
+const appliquerTheme = t => window.ds.theme.set(t);
 
 export function afficherParametres() {
   montrer('parametres');
@@ -146,7 +144,7 @@ export function afficherParametres() {
       <div class="carte-tb">
         <h3>Apparence</h3>
         <div class="chips" id="pa-theme" role="radiogroup" aria-label="Thème">
-          ${[['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, v]) => `<button type="button" class="chip${themeActuel() === k ? ' actif' : ''}" data-theme="${k}" role="radio" aria-checked="${themeActuel() === k}">${v}</button>`).join('')}
+          ${[['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre']].map(([k, v]) => `<button type="button" class="chip${themeActuel() === k ? ' actif' : ''}" data-theme="${k}" role="radio" aria-checked="${themeActuel() === k}">${v}</button>`).join('')}
         </div>
         <p class="aide petit">Automatique suit le réglage de ton téléphone ou de ton ordinateur.</p>
       </div>
