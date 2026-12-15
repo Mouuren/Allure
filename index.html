@@ -314,5 +314,8 @@
 
 </main>
 <script type="module" src="js/app.js"></script>
+<!-- Stats d'usage pour le Hub (ouvertures et temps passé, table commune commun_usage) -->
+<script src="usage-hub.js"></script>
+<script type="module">import { sb } from './js/supabase.js'; compterUsage(sb, 'allure');</script>
 </body>
 </html>
