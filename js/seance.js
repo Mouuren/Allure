@@ -5,10 +5,35 @@ import { ecrireSeance } from './hors-ligne.js';
 import { htmlImage } from './images.js';
 import { genererCourse, progresserCourse, fcMax, allureTexte, allureNombre } from './course.js';
 import { FAMILLES } from './exercices.js';
-import { genererSeance, choisirVariante } from './generateur.js';
+import { genererSeance, choisirVariante, etapesCotes } from './generateur.js';
 import { progresser, progresserCardio } from './progression.js';
 import { afficherAccueil } from './accueil.js';
 import { genererSalle, equivalent, chargePour, etapeSerie, kg, EXOS } from './salle.js';
+
+const ZONES = { jambes: 'Jambes', haut: 'Haut du corps', abdos: 'Abdos', dos: 'Dos', cardio: 'Cardio' };
+const NIV = [['facile', 'Facile'], ['correct', 'Bien'], ['dur', 'Dur']];
+let ressentiGlobal = null, zones = {};
+
+// Fin de séance : ressenti global, ressenti par zone (facultatif) et note
+function initFin() {
+  ressentiGlobal = null; zones = {};
+  document.querySelectorAll('[data-ressenti]').forEach(b => b.classList.remove('actif'));
+  $('fin-enreg').disabled = true;
+  $('fin-note').value = '';
+  const groupes = ['renfo', 'cardio'].includes(s.type)
+    ? [...new Set(s.etapes.filter(e => e.phase === 'travail').map(e => FAMILLES[e.famille].groupe))] : [];
+  $('fin-zones').hidden = groupes.length < 2;
+  $('fin-zones-liste').innerHTML = groupes.map(g => `<div class="zone"><span>${ZONES[g]}</span><div class="chips">${NIV.map(([k, l]) => `<button type="button" class="chip" data-zone="${g}" data-niv="${k}">${l}</button>`).join('')}</div></div>`).join('');
+  $('fin-zones-liste').querySelectorAll('.chip').forEach(c => c.onclick = () => {
+    const { zone, niv } = c.dataset;
+    if (zones[zone] === niv) delete zones[zone]; else zones[zone] = niv;
+    $('fin-zones-liste').querySelectorAll(`[data-zone="${zone}"]`).forEach(x => x.classList.toggle('actif', zones[zone] === x.dataset.niv));
+  });
+}
+const extrasFin = () => ({
+  ...($('fin-note').value.trim() ? { note: $('fin-note').value.trim().slice(0, 500) } : {}),
+  ...(Object.keys(zones).length ? { ressenti_zones: { ...zones } } : {}),
+});
 
 const PHASES = { echauffement: 'Échauffement', repos: 'Repos', retour: 'Retour au calme' };
 
@@ -48,8 +73,8 @@ function afficherApercu() {
   }
   $('ap-changer').hidden = false;
   $('ap-titre').textContent = `${s.type === 'cardio' ? 'Cardio' : 'Renfo'} · ${s.duree} min`;
-  $('ap-infos').textContent = `${s.tours} tour${s.tours > 1 ? 's' : ''} · échauffement ${s.tEchauf / 60} min · retour au calme ${s.tRetour / 60} min`;
-  $('ap-liste').innerHTML = s.exos.map(e => `
+  $('ap-infos').textContent = `${s.tours} tour${s.tours > 1 ? 's' : ''}${s.alterne ? ' (circuits A et B en alternance)' : ''} · échauffement ${s.tEchauf / 60} min · retour au calme ${s.tRetour / 60} min`;
+  $('ap-liste').innerHTML = s.exos.map((e, k) => `${s.alterne && k === 0 ? '<li class="ap-sep">Circuit A : tours 1, 3, 5</li>' : ''}${e.circuit === 'B' && s.exos[k - 1]?.circuit !== 'B' ? '<li class="ap-sep">Circuit B : tours 2, 4, 6</li>' : ''}
     <li>${htmlImage(e, 'mini')}<div><strong>${e.nom}</strong><span>${e.muscles}${e.poids ? ` · ${e.poids} kg` : ''}</span></div><b>${detail(e)}</b></li>`).join('');
   $('ap-conseils').innerHTML = s.astuces.map(a => `<p>💡 ${a}</p>`).join('');
   $('ap-conseils').hidden = !s.astuces.length;
@@ -64,7 +89,7 @@ $('ap-go').onclick = lancer;
 export function lancerRoutine(noms, secondes) {
   params = { materiel: [] };
   s = { type: 'etirements', libre: true, tours: 1, conseils: false,
-    etapes: noms.map(nom => ({ phase: 'retour', libelle: 'Étirements', nom, mode: 'temps', valeur: secondes })) };
+    etapes: noms.flatMap(nom => etapesCotes(nom, secondes, { phase: 'retour', libelle: 'Étirements' }, Math.round(secondes * 0.6))) };
   lancer();
 }
 
@@ -251,7 +276,7 @@ function terminer() {
   $('fin-ressenti').hidden = false;
   $('fin-accueil').hidden = true;
   $('fin-msg').textContent = '';
-  document.querySelectorAll('[data-ressenti]').forEach(b => b.disabled = false);
+  initFin();
   montrer('fin');
 }
 
@@ -265,7 +290,7 @@ function finCourse() {
   $('fin-ressenti').hidden = false;
   $('fin-accueil').hidden = true;
   $('fin-msg').textContent = '';
-  document.querySelectorAll('[data-ressenti]').forEach(b => b.disabled = false);
+  initFin();
   montrer('fin');
 }
 
@@ -282,10 +307,10 @@ async function enregistrerCourse(ressenti) {
   const bpmMoyen = s.montre ? entier('fc-bpm') : null, bpmMax = s.montre ? entier('fc-bpmmax') : null;
   const fc = fcMax(etat.profil.age);
 
-  document.querySelectorAll('[data-ressenti]').forEach(b => b.disabled = true);
+  $('fin-enreg').disabled = true;
   const ligne = {
     user_id: etat.uid, type: 'course', duree_prevue_min: s.duree, duree_reelle_min: duree, distance_km: dist > 0 ? dist : null,
-    bpm_moyen: bpmMoyen, bpm_max: bpmMax, ressenti, materiel_utilise: [],
+    bpm_moyen: bpmMoyen, bpm_max: bpmMax, ressenti, ...extrasFin(), materiel_utilise: [],
   };
   const allure = allureNombre($('fc-allure').value);
   const extra = { avec_montre: s.montre, effort: entier('fc-effort'), denivele_m: entier('fc-deniv'), allure_min_km: allure > 0 ? allure : null };
@@ -306,7 +331,7 @@ async function enregistrerCourse(ressenti) {
 
 async function enregistrerSalle(ressenti) {
   const uid = etat.uid;
-  document.querySelectorAll('[data-ressenti]').forEach(b => b.disabled = true);
+  $('fin-enreg').disabled = true;
   // Un enregistrement par exercice : nombre de séries faites et dernière charge utilisée
   const parExo = new Map();
   for (const e of s.etapes) if (e.phase === 'travail' && e.salle) parExo.set(e.exoId, e);   // la dernière étape porte la charge finale
@@ -318,7 +343,7 @@ async function enregistrerSalle(ressenti) {
     if (fait && e.charge) charges.push({ user_id: uid, exercice: e.famille, poids_kg: e.poids, maj_le: maintenant });
   }
   const r = await ecrireSeance({
-    seance: { user_id: uid, type: 'salle', duree_prevue_min: s.duree, duree_reelle_min: minutesFaites, ressenti, materiel_utilise: [] },
+    seance: { user_id: uid, type: 'salle', duree_prevue_min: s.duree, duree_reelle_min: minutesFaites, ressenti, ...extrasFin(), materiel_utilise: [] },
     exos: lignes, charges,
   });
   if (r.error) return erreur(r.error);
@@ -337,7 +362,7 @@ async function enregistrer(ressenti) {
   if (bloque(false)) return;
   if (s.type === 'salle') return enregistrerSalle(ressenti);
   if (s.type === 'course') return enregistrerCourse(ressenti);
-  document.querySelectorAll('[data-ressenti]').forEach(b => b.disabled = true);
+  $('fin-enreg').disabled = true;
   const uid = etat.uid;
 
   // État final de chaque exercice (variante éventuellement baissée en cours de séance)
@@ -359,15 +384,15 @@ async function enregistrer(ressenti) {
   const progs = [], plafonds = new Set();
   for (const e of exos) {
     if (!faits[e.famille] && !tropDur.has(e.famille)) continue;   // exercice passé : pas de changement
-    const p = progresser(e.famille, e.variante, e.valeur, ressenti, tropDur.has(e.famille), params.materiel);
+    const p = progresser(e.famille, e.variante, e.valeur, zones[FAMILLES[e.famille].groupe] ?? ressenti, tropDur.has(e.famille), params.materiel);
     if (p.plafond && e.poids) plafonds.add(e.poids);
     progs.push({ user_id: uid, famille: e.famille, variante: p.variante, reps_cible: p.reps_cible, maj_le: maintenant });
   }
   if (exos.some(e => FAMILLES[e.famille].groupe === 'cardio'))
-    progs.push({ user_id: uid, famille: 'cardio_intervalle', variante: 0, reps_cible: progresserCardio(s.travailCardio, ressenti), maj_le: maintenant });
+    progs.push({ user_id: uid, famille: 'cardio_intervalle', variante: 0, reps_cible: progresserCardio(s.travailCardio, zones.cardio ?? ressenti), maj_le: maintenant });
 
   const r = await ecrireSeance({
-    seance: { user_id: uid, type: s.type, duree_prevue_min: s.duree, duree_reelle_min: minutesFaites, ressenti, materiel_utilise: params.materiel },
+    seance: { user_id: uid, type: s.type, duree_prevue_min: s.duree, duree_reelle_min: minutesFaites, ressenti, ...extrasFin(), materiel_utilise: params.materiel },
     exos: lignes, progs,
   });
   if (r.error) return erreur(r.error);
@@ -383,8 +408,13 @@ async function enregistrer(ressenti) {
 
 function erreur(e) {
   $('fin-msg').textContent = 'Erreur : ' + e.message;
-  document.querySelectorAll('[data-ressenti]').forEach(b => b.disabled = false);
+  $('fin-enreg').disabled = !ressentiGlobal;
 }
 
-document.querySelectorAll('[data-ressenti]').forEach(b => b.onclick = () => enregistrer(b.dataset.ressenti));
+document.querySelectorAll('[data-ressenti]').forEach(b => b.onclick = () => {
+  ressentiGlobal = b.dataset.ressenti;
+  document.querySelectorAll('[data-ressenti]').forEach(x => x.classList.toggle('actif', x === b));
+  $('fin-enreg').disabled = false;
+});
+$('fin-enreg').onclick = () => ressentiGlobal && enregistrer(ressentiGlobal);
 $('fin-accueil').onclick = () => afficherAccueil();

@@ -1,9 +1,6 @@
-const CACHE = 'allure-v22';
+const CACHE = 'allure-v21';
 const FICHIERS = [
-  './', 'index.html', 'manifest.json', 'css/style.css', 'css/theme.css',
-  'ds/1.0/ds.js', 'ds/1.0/tokens.css', 'ds/1.0/base.css', 'ds/1.0/composants.css', 'ds/1.0/icones.svg',
-  'ds/1.0/polices/inter.woff2', 'css/polices/barlow-400.woff2', 'css/polices/barlow-500.woff2', 'css/polices/barlow-600.woff2',
-  'css/polices/barlow-condensed-600-normal.woff2', 'css/polices/barlow-condensed-700-normal.woff2', 'css/polices/barlow-condensed-700-italic.woff2',
+  './', 'index.html', 'manifest.json', 'css/style.css',
   'js/app.js', 'js/ui.js', 'js/supabase.js', 'js/objectifs.js', 'js/onboarding.js', 'js/accueil.js', 'js/etat.js', 'js/exercices.js',
   'js/stats.js', 'js/graph.js', 'js/dashboard.js', 'js/pages.js', 'js/menu.js', 'js/demo.js', 'js/images.js', 'js/course.js',
   'js/generateur.js', 'js/salle.js', 'js/rappels.js', 'js/bilan.js', 'js/minuteur.js', 'js/poids.js', 'js/partage.js', 'js/hors-ligne.js', 'js/progression.js', 'js/materiel.js', 'js/demarrer.js', 'js/seance.js',
@@ -20,7 +17,7 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(cles => Promise.all(cles.filter(k => k.startsWith('allure-') && k !== CACHE).map(k => caches.delete(k)))));
+  e.waitUntil(caches.keys().then(cles => Promise.all(cles.filter(k => k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
 });
 

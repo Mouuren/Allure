@@ -1,8 +1,43 @@
-/* Allure : styles propres à l'appli.
-   Le socle commun (ds/1.0) fournit les variables, la remise à zéro, les champs, les boutons,
-   les onglets et les messages. Les couleurs et polices d'Allure sont dans css/theme.css. */
+:root {
+  /* Thème clair par défaut : « Piste » */
+  --fond: #f2f4f7;
+  --carte: #ffffff;
+  --carte-2: #e6eaf0;
+  --texte: #12161c;
+  --doux: #4a5360;
+  --bord: #dce1e8;
+  --accent: #ff5a1f;            /* orange : actions et séances faites (remplissages) */
+  --accent-texte: #12161c;
+  --accent-doux: rgba(255, 90, 31, .12);
+  --bleu: #1f3fd1;              /* bleu : progression, liens, navigation */
+  --bleu-texte: #1f3fd1;
+  --bleu-doux: rgba(31, 63, 209, .10);
+  --bande: #1f3fd1;
+  --bande-texte: #ffffff;
+  --nav-fond: rgba(255, 255, 255, .94);
+  --ok: #1b7f3b;
+  --juste: #9a6400;
+  --ko: #c0392b;
+  --rayon: 20px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fond: #0b0d12; --carte: #141824; --carte-2: #1c2233; --texte: #f3f5f8; --doux: #9aa3b2; --bord: #252c3d;
+    --accent-doux: rgba(255, 90, 31, .16); --bleu: #3b6fe8; --bleu-texte: #86a9ff; --bleu-doux: rgba(59, 111, 232, .16);
+    --bande: #1a2547; --nav-fond: rgba(20, 24, 36, .94); --ok: #4ade80; --juste: #fbbf24; --ko: #f87171; color-scheme: dark; } }
+:root[data-theme="dark"] { --fond: #0b0d12; --carte: #141824; --carte-2: #1c2233; --texte: #f3f5f8; --doux: #9aa3b2; --bord: #252c3d;
+    --accent-doux: rgba(255, 90, 31, .16); --bleu: #3b6fe8; --bleu-texte: #86a9ff; --bleu-doux: rgba(59, 111, 232, .16);
+    --bande: #1a2547; --nav-fond: rgba(20, 24, 36, .94); --ok: #4ade80; --juste: #fbbf24; --ko: #f87171; color-scheme: dark; }
 
+* { box-sizing: border-box; margin: 0; }
 
+body {
+  font-family: "Barlow", system-ui, -apple-system, sans-serif;
+  background: var(--fond);
+  color: var(--texte);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
 
 main {
   max-width: 720px;
@@ -20,8 +55,7 @@ section[hidden], .etape[hidden] { display: none; }
 @keyframes entree { from { opacity: 0; transform: translateY(8px); } }
 
 /* Titres : Barlow Condensed (sportive et compacte), texte : Barlow */
-h1, h2, .logo, .btn.grand, .serie, label strong { font-family: var(--police-titre); }
-h3, h4 { font-family: var(--police-texte); }
+h1, h2, .logo, .btn.grand, .serie, label strong { font-family: "Barlow Condensed", "Barlow", sans-serif; }
 
 h1 { font-size: 1.9rem; font-weight: 700; line-height: 1; }
 h2 { font-size: 1.6rem; font-weight: 600; line-height: 1.05; }
@@ -44,9 +78,36 @@ form, .etape, .test { display: flex; flex-direction: column; gap: 12px; }
 label { display: flex; flex-direction: column; gap: 8px; font-weight: 500; color: var(--doux); }
 label strong { color: var(--accent); font-size: 1.4rem; }
 
+input[type=text], input[type=email], input[type=password], input[type=number], input[type=time] {
+  font: inherit;
+  color: var(--texte);
+  padding: 15px 16px;
+  border: 1px solid var(--bord);
+  border-radius: 14px;
+  background: var(--carte);
+  outline: none;
+  transition: border-color .2s;
+}
+input:focus { border-color: var(--accent); }
+input::placeholder { color: #5c606b; }
 
 input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; }
 
+.btn {
+  font: inherit;
+  font-weight: 600;
+  font-size: 1rem;
+  padding: 15px 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-texte);
+  cursor: pointer;
+  transition: transform .12s, opacity .2s;
+}
+.btn:active { transform: scale(.97); }
+.btn.secondaire { background: var(--carte-2); color: var(--texte); }
+.btn:disabled { opacity: .45; }
 
 .btn.grand {
   padding: 26px;
@@ -347,16 +408,20 @@ main > section[hidden], .etape[hidden], [hidden] { display: none !important; }
 /* =====================================================================
    TABLEAU DE BORD, PAGES, MENU LATÉRAL, IMAGES D'EXERCICES
    ===================================================================== */
+select {
+  font: inherit; color: var(--texte); padding: 12px 14px; border: 1px solid var(--bord);
+  border-radius: 12px; background: var(--carte); outline: none; max-width: 100%;
+}
+select:focus { border-color: var(--accent); }
 
-/* Onglets (composant commun) : cachés sur la connexion, l'onboarding et la séance */
-body:not([data-menu]) #menu, body[data-menu=""] #menu { display: none; }
+#menu { display: none; }
 #bandeau-demo { position: fixed; top: 0; left: 0; right: 0; z-index: 50; background: var(--accent); color: var(--accent-texte);
   text-align: center; font-size: .8rem; font-weight: 600; padding: 4px 8px; }
 
 /* Images d'exercices : deux images qui alternent */
 .ex-anim { position: relative; display: block; overflow: hidden; border-radius: 12px; background: #fff; }
 .ex-anim img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.ex-anim img + img { position: absolute; inset: 0; opacity: 0; transition: opacity .3s; }
+.ex-anim img + img { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; }
 .ex-anim[data-f="1"] img:nth-child(2), .ex-anim[data-f="2"] img:nth-child(3) { opacity: 1; }
 .ex-anim.mini { width: 84px; height: 56px; flex: none; }
 .se-img:empty { display: none; }
@@ -471,9 +536,23 @@ table.mini td:nth-child(3) { text-align: right; width: 70px; color: var(--doux);
 /* ---------- Grand écran : menu latéral + tableau de bord ---------- */
 @media (min-width: 900px) {
   .solo-mobile { display: none !important; }
-  body[data-menu]:not([data-menu=""]) { padding-left: 240px; }
+  body[data-menu]:not([data-menu=""]) { padding-left: 248px; }
   body[data-menu]:not([data-menu=""]) main { max-width: 1280px; padding-top: 36px; padding-inline: 32px; }
+  body[data-menu]:not([data-menu=""]) #menu {
+    display: flex; flex-direction: column; gap: 28px; position: fixed; inset: 0 auto 0 0; width: 248px; z-index: 20;
+    padding: 28px 16px; background: var(--carte); border-right: 1px solid var(--bord);
+  }
+  .menu-logo { display: flex; align-items: center; gap: 10px; padding: 0 10px; font-family: "Barlow Condensed", sans-serif; font-weight: 800; font-size: 1.25rem; }
   .menu-logo img { border-radius: 8px; }
+  #menu nav { display: flex; flex-direction: column; gap: 4px; }
+  #menu nav button {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; border-radius: 14px;
+    background: none; color: var(--doux); font: inherit; font-weight: 500; font-size: 1rem; cursor: pointer; text-align: left;
+    transition: background .15s, color .15s;
+  }
+  #menu nav button:hover { background: var(--carte-2); color: var(--texte); }
+  #menu nav button.actif { background: var(--accent-doux); color: var(--accent); }
+  #menu svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
   #tableau .entete { margin-bottom: 4px; }
   #tableau .entete h1 { text-align: left; font-size: 1.7rem; }
@@ -506,6 +585,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 
 .lib-mob { display: none; }
 .solo-pc { display: flex; }
+#toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 96px); transform: translateX(-50%); z-index: 60; background: var(--carte-2);
+  border: 1px solid var(--bord); border-radius: 99px; padding: 10px 18px; font-size: .9rem; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); max-width: 90vw; }
+#toast[hidden] { display: none; }
 .etir-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .etir-btns .btn { border-radius: var(--rayon); display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 14px; }
 .etir-btns .btn span { font-weight: 400; font-size: .8rem; color: var(--doux); }
@@ -516,6 +598,19 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 @media (max-width: 899px) {
   .solo-pc { display: none !important; }
   .lib-pc { display: none; } .lib-mob { display: inline; }
+  .menu-logo { display: none; }
+  body[data-menu]:not([data-menu=""]) #menu {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    background: var(--nav-fond); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--bord); padding: 6px 6px calc(env(safe-area-inset-bottom) + 6px);
+  }
+  #menu nav { display: flex; justify-content: space-around; }
+  #menu nav button {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border: 0; border-radius: 14px;
+    background: none; color: var(--doux); font: inherit; font-size: .68rem; font-weight: 500;
+  }
+  #menu nav button.actif { color: var(--accent); background: var(--accent-doux); }
+  #menu svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   body[data-menu]:not([data-menu=""]) main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
   body[data-menu]:not([data-menu=""]) .entete .retour.solo-mobile, body[data-menu]:not([data-menu=""]) #tableau .entete .vide,
   body[data-menu]:not([data-menu=""]) #hist .entete .vide, body[data-menu]:not([data-menu=""]) #df .entete .vide,
@@ -617,10 +712,10 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
    ===================================================================== */
 /* Le bleu porte la progression, les liens et la navigation */
 label strong, .liste-exos li b, .valeur, .chiffres b, .pa-grille .carte-tb a, .tuile.actif, .bravo,
-.cal-c.fait { color: var(--bleu-texte); }
+.cal-c.fait, #menu nav button.actif { color: var(--bleu-texte); }
 #se-barre, .j-barre i, .barre-prog i { background: var(--bleu); }
 input:focus, select:focus, .carte.actif, .tuile.actif { border-color: var(--bleu); }
-.carte.actif, .tuile.actif, .cal-c.fait, .carte-bilan.en-avant { background: var(--bleu-doux); }
+.carte.actif, .tuile.actif, #menu nav button.actif, .cal-c.fait, .carte-bilan.en-avant { background: var(--bleu-doux); }
 .carte-bilan.en-avant { border-color: var(--bleu); }
 .cal-c.auj { outline-color: var(--bleu); }
 input[type=range], .carte-tb .ligne-check input, .charge button:active { accent-color: var(--bleu); }
@@ -630,6 +725,7 @@ input[type=range], .carte-tb .ligne-check input, .charge button:active { accent-
 .bloc, .carte-tb, .test { box-shadow: none; }
 .lien { color: var(--bleu-texte); }
 .lien.souligne { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; font-size: 1rem; }
+.btn { font-family: "Barlow", sans-serif; font-weight: 600; }
 .btn.grand { font-family: "Barlow Condensed", sans-serif; font-size: 1.6rem; }
 
 /* ----- Accueil téléphone ----- */
@@ -704,7 +800,12 @@ input[type=range], .carte-tb .ligne-check input, .charge button:active { accent-
 #accueil > .lien { margin-top: 18px; }
 
 /* ----- Navigation ----- */
-.menu-logo > span { font-family: var(--police-titre); font-style: italic; font-weight: 700; font-size: 1.7rem; }
+.menu-logo { font-style: italic; font-weight: 700 !important; font-size: 1.7rem !important; }
+@media (max-width: 899px) {
+  body[data-menu]:not([data-menu=""]) #menu { border-top: 1px solid var(--bord); }
+  #menu nav button { font-size: .72rem; font-weight: 600; }
+  #menu nav button.actif { background: none; }
+}
 #bandeau-demo { background: var(--accent); }
 
 /* ----- Minuteur libre ----- */
@@ -747,7 +848,19 @@ input[type=range], .carte-tb .ligne-check input, .charge button:active { accent-
   .po-grille { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .po-courbe { grid-column: 1 / -1; grid-row: 2; }
 }
+input[type=date] { font: inherit; color: var(--texte); background: var(--carte-2); border: 1.5px solid var(--bord); border-radius: 14px; padding: 14px 16px; width: 100%; }
 
 /* ----- Hors ligne ----- */
 #bandeau-hl { position: sticky; top: 0; z-index: 60; background: var(--bleu); color: #fff; text-align: center; font-size: .85rem; font-weight: 600; padding: 6px 12px; padding-top: calc(env(safe-area-inset-top) + 6px); }
 .entete h2 { text-align: left; }
+
+/* ===== Fin de séance : choix, zones, note ===== */
+.ressentis .carte.actif { border-color: var(--accent); background: var(--accent-doux); }
+#fin-zones .zone { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--bord); }
+#fin-zones .zone > span { font-weight: 600; }
+#fin-zones .chips { flex-wrap: nowrap; }
+#fin-zones .chip { padding: 8px 12px; }
+.note-fin { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.note-fin textarea { font: inherit; font-weight: 400; padding: 10px 12px; border-radius: var(--rayon); border: 1px solid var(--bord); background: var(--carte); color: var(--texte); resize: vertical; }
+.ap-sep { list-style: none; font-weight: 700; color: var(--bleu-texte); padding: 10px 0 2px; border: 0 !important; }
+.note-h { font-style: italic; color: var(--doux); }

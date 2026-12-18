@@ -185,3 +185,7 @@ create policy "own" on poids for all using (auth.uid() = user_id) with check (au
 grant select, insert, update, delete on poids to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 grant all on poids to service_role;
+
+-- ===== Note et ressenti par zone (fin de séance) =====
+alter table seances add column if not exists note text;
+alter table seances add column if not exists ressenti_zones jsonb;

@@ -10,6 +10,8 @@ import { lancerOnboarding } from './onboarding.js';
 import * as st from './stats.js';
 
 const TYPES = { renfo: 'Renforcement', cardio: 'Cardio maison', course: 'Course', salle: 'Salle' };
+const ZONES = { jambes: 'Jambes', haut: 'Haut du corps', abdos: 'Abdos', dos: 'Dos', cardio: 'Cardio' };
+const NIV_ZONE = { facile: 'facile', correct: 'bien', dur: 'dur' };
 const RESSENTI = { facile: 'Trop facile', correct: 'Correct', dur: 'Trop dur' };
 const NIVEAUX = { debutant: 'Débutant', un_peu_sportif: 'Un peu sportif', regulier: 'Régulier' };
 const virgule = v => String(Math.round(v * 10) / 10).replace('.', ',');
@@ -30,9 +32,11 @@ export function afficherHistorique() {
     const detail = s.type === 'course'
       ? `<p>${s.distance_km ? virgule(Number(s.distance_km)) + ' km' : ''} ${s.bpm_moyen ? '· ' + s.bpm_moyen + ' bpm moyen' : ''}</p>`
       : liste.length ? `<ul>${liste.map(e => `<li>${esc(nomExo(e.exercice))} — ${e.passe ? 'passé' : `${e.series ?? ''}× ${e.reps ? e.reps : e.duree_s + ' s'}${e.poids_kg ? ' · ' + e.poids_kg + ' kg' : ''}`}</li>`).join('')}</ul>` : '<p class="aide">Pas de détail.</p>';
+    const zonesTxt = s.ressenti_zones ? Object.entries(s.ressenti_zones).map(([g, r]) => `${ZONES[g] ?? g} : ${NIV_ZONE[r] ?? r}`).join(' · ') : '';
+    const extra = (zonesTxt ? `<p class="aide">Ressenti par zone : ${esc(zonesTxt)}</p>` : '') + (s.note ? `<p class="note-h">« ${esc(s.note)} »</p>` : '');
     return `<details class="seance-h"><summary>
       <span class="h-date">${new Date(s.fait_le).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-      <b>${TYPES[s.type]}</b><span>${Math.round(st.minutes(s))} min</span><span class="pastille ${s.ressenti}">${RESSENTI[s.ressenti] ?? ''}</span></summary>${detail}</details>`;
+      <b>${TYPES[s.type]}</b><span>${Math.round(st.minutes(s))} min</span><span class="pastille ${s.ressenti}">${RESSENTI[s.ressenti] ?? ''}</span></summary>${detail}${extra}</details>`;
   }).join('') || '<p class="vide">Aucune séance enregistrée pour le moment.</p>');
   brancher($('hist'));
 }
@@ -122,9 +126,11 @@ export function afficherMiniTest() {
 
 // ---------- Paramètres ----------
 
-// Thème : géré par le système de design commun (auto, clair, sombre)
-const themeActuel = () => window.ds.theme.get();
-const appliquerTheme = t => window.ds.theme.set(t);
+const themeActuel = () => { try { return localStorage.getItem('allure-theme') || 'auto'; } catch { return 'auto'; } };
+function appliquerTheme(t) {
+  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  try { t === 'auto' ? localStorage.removeItem('allure-theme') : localStorage.setItem('allure-theme', t); } catch {}
+}
 
 export function afficherParametres() {
   montrer('parametres');
@@ -144,7 +150,7 @@ export function afficherParametres() {
       <div class="carte-tb">
         <h3>Apparence</h3>
         <div class="chips" id="pa-theme" role="radiogroup" aria-label="Thème">
-          ${[['auto', 'Automatique'], ['clair', 'Clair'], ['sombre', 'Sombre']].map(([k, v]) => `<button type="button" class="chip${themeActuel() === k ? ' actif' : ''}" data-theme="${k}" role="radio" aria-checked="${themeActuel() === k}">${v}</button>`).join('')}
+          ${[['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, v]) => `<button type="button" class="chip${themeActuel() === k ? ' actif' : ''}" data-theme="${k}" role="radio" aria-checked="${themeActuel() === k}">${v}</button>`).join('')}
         </div>
         <p class="aide petit">Automatique suit le réglage de ton téléphone ou de ton ordinateur.</p>
       </div>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-app="allure" data-theme-defaut="auto">
+<html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,35 +8,33 @@
   <meta name="theme-color" content="#0B0D12" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,600;0,700;1,700&display=swap" rel="stylesheet">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Allure">
-  <script src="ds/1.0/ds.js"></script>
-  <script>
-    // Reprise de l'ancien réglage de thème (avant le système de design commun)
-    try { var ancien = localStorage.getItem('allure-theme'); if (ancien) { ds.theme.set(ancien === 'dark' ? 'sombre' : 'clair'); localStorage.removeItem('allure-theme'); } } catch (e) {}
-  </script>
-  <link rel="stylesheet" href="ds/1.0/tokens.css">
-  <link rel="stylesheet" href="ds/1.0/base.css">
-  <link rel="stylesheet" href="ds/1.0/composants.css">
-  <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script>try { var t = localStorage.getItem("allure-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 </head>
 <body>
-<nav id="menu" class="onglets" aria-label="Navigation">
-  <span class="logo-app menu-logo"><img src="icons/favicon-32.png" alt="" width="28" height="28"><span>Allure</span></span>
-  <button data-nav="accueil" class="solo-mobile"><svg class="icone" aria-hidden="true"><use href="ds/1.0/icones.svg#house"/></svg><span>Accueil</span></button>
-  <button data-nav="tableau"><svg class="icone" aria-hidden="true"><use href="ds/1.0/icones.svg#layout-dashboard"/></svg><span class="lib-pc">Tableau de bord</span><span class="lib-mob">Stats</span></button>
-  <button data-nav="entrainement"><svg class="icone" aria-hidden="true"><use href="ds/1.0/icones.svg#zap"/></svg><span class="lib-pc">Entraînement</span><span class="lib-mob">Séance</span></button>
-  <button data-nav="historique" class="solo-pc"><svg class="icone" aria-hidden="true"><use href="ds/1.0/icones.svg#history"/></svg><span>Historique</span></button>
-  <button data-nav="bilan" class="solo-pc"><svg class="icone" aria-hidden="true"><use href="ds/1.0/icones.svg#chart-column"/></svg><span>Bilan</span></button>
-  <button data-nav="poids" class="solo-pc"><svg class="icone" aria-hidden="true"><use href="ds/1.0/icones.svg#scale"/></svg><span>Poids</span></button>
-  <button data-nav="minuteur" class="solo-pc"><svg class="icone" aria-hidden="true"><use href="ds/1.0/icones.svg#timer"/></svg><span>Minuteur</span></button>
-  <button data-nav="defis"><svg class="icone" aria-hidden="true"><use href="ds/1.0/icones.svg#flag"/></svg><span>Défis</span></button>
-  <button data-nav="parametres" class="bas"><svg class="icone" aria-hidden="true"><use href="ds/1.0/icones.svg#settings"/></svg><span class="lib-pc">Paramètres</span><span class="lib-mob">Réglages</span></button>
-</nav>
+<aside id="menu" aria-label="Navigation">
+  <div class="menu-logo"><img src="icons/favicon-32.png" alt="" width="28" height="28"><span>Allure</span></div>
+  <nav>
+    <button data-nav="accueil" class="solo-mobile"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
+    <button data-nav="tableau"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="lib-pc">Tableau de bord</span><span class="lib-mob">Stats</span></button>
+    <button data-nav="entrainement"><svg viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg><span class="lib-pc">Entraînement</span><span class="lib-mob">Séance</span></button>
+    <button data-nav="historique" class="solo-pc"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Historique</span></button>
+    <button data-nav="bilan" class="solo-pc"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Bilan</span></button>
+    <button data-nav="poids" class="solo-pc"><svg viewBox="0 0 24 24"><path d="M5 6h14l2 14H3z"/><path d="M9 6a3 3 0 0 1 6 0M12 13l2-2"/></svg><span>Poids</span></button>
+    <button data-nav="minuteur" class="solo-pc"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span>Minuteur</span></button>
+    <button data-nav="defis"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Défis</span></button>
+    <button data-nav="parametres"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span class="lib-pc">Paramètres</span><span class="lib-mob">Réglages</span></button>
+  </nav>
+</aside>
+<p id="toast" role="status" hidden></p>
 <p id="bandeau-demo" hidden>Mode démo : données fictives, rien n'est enregistré.</p>
 <main>
 
@@ -307,6 +305,15 @@
         <button class="carte" data-ressenti="correct"><strong>Correct</strong><span>On progresse doucement</span></button>
         <button class="carte" data-ressenti="dur"><strong>Trop dur</strong><span>On allège la prochaine fois</span></button>
       </div>
+      <div id="fin-zones" hidden>
+        <h3>Par zone, si c'était différent</h3>
+        <p class="aide">Touche seulement ce qui change : le reste suit ton choix ci-dessus.</p>
+        <div id="fin-zones-liste"></div>
+      </div>
+      <label class="note-fin">Une note, si tu veux
+        <textarea id="fin-note" rows="3" maxlength="500" placeholder="Courbatures, énergie, ce que tu as aimé ou pas…"></textarea>
+      </label>
+      <button id="fin-enreg" class="btn grand" disabled>Enregistrer la séance</button>
     </div>
     <p id="fin-msg" class="aide centre"></p>
     <button id="fin-accueil" class="btn grand" hidden>Retour à l'accueil</button>
@@ -314,8 +321,5 @@
 
 </main>
 <script type="module" src="js/app.js"></script>
-<!-- Stats d'usage pour le Hub (ouvertures et temps passé, table commune commun_usage) -->
-<script src="usage-hub.js"></script>
-<script type="module">import { sb } from './js/supabase.js'; compterUsage(sb, 'allure');</script>
 </body>
 </html>

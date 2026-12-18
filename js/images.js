@@ -39,6 +39,7 @@ const NOMS = {
   'Étirement des épaules': 'Shoulder_Stretch', 'Étirement des triceps': 'Triceps_Stretch',
   "Posture de l'enfant": 'Childs_Pose', 'Étirement des mollets': 'Calf_Stretch_Hands_Against_Wall',
   'Rouleau de massage sur les cuisses': 'Quadriceps-SMR',
+  'Rotations des chevilles': 'Ankle_Circles', 'Talons-fesses doux': 'Single_Leg_Butt_Kick', 'Marche genoux hauts': 'Step-up_with_Knee_Raise',
 };
 
 // Étape de séance ({famille, variante} ou {nom}) → { fichiers, approx } ou null
@@ -51,7 +52,7 @@ export function imagesPour(etape) {
     if (!m) return null;
     id = m[0]; approx = !!m[1]; n = m[2] ?? 2;
   } else {
-    id = NOMS[etape.nom];
+    id = NOMS[etape.base ?? etape.nom];
     if (!id) return null;
   }
   return { fichiers: Array.from({ length: n }, (_, k) => `${BASE}${id}-${k}.jpg`), approx };
@@ -68,4 +69,4 @@ export function htmlImage(etape, classe = '') {
 
 setInterval(() => {
   document.querySelectorAll('.ex-anim').forEach(e => { e.dataset.f = (+e.dataset.f + 1) % Math.max(1, e.children.length); });
-}, 900);
+}, 1500);

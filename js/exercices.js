@@ -159,3 +159,17 @@ export const CONSEILS = {
 
 // La variante est-elle faisable avec le matériel choisi ?
 export const faisable = (v, materiel) => !v.mat || v.mat.some(m => materiel.includes(m));
+
+// Exercices à faire d'un côté puis de l'autre : [premier côté, second côté]
+export const COTES = {
+  'Rotations des chevilles': ['pied droit', 'pied gauche'],
+  'Fentes lentes': ['jambe droite devant', 'jambe gauche devant'],
+  'Talons-fesses doux': ['jambe droite', 'jambe gauche'],
+  'Étirement des quadriceps': ['jambe droite', 'jambe gauche'],
+  'Étirement des ischio-jambiers': ['jambe droite', 'jambe gauche'],
+  'Étirement des fessiers': ['jambe droite', 'jambe gauche'],
+  'Étirement des mollets': ['jambe droite', 'jambe gauche'],
+  'Étirement des triceps': ['bras droit', 'bras gauche'],
+  'Étirement des épaules': ['bras droit', 'bras gauche'],
+  'Rouleau de massage sur les cuisses': ['cuisse droite', 'cuisse gauche'],
+};
